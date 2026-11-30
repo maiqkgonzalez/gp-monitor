@@ -5,3 +5,11 @@ gp_monitor.log*
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+certificates/
+.opencode/
+.agents/
+skills-lock.json
+specs/
+docs/constitution.md
+MEMORY.md

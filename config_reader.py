@@ -1,7 +1,7 @@
 import os
 import yaml
 import logging
-from typing import List
+from typing import List, Union
 from dotenv import load_dotenv
 
 
@@ -66,8 +66,69 @@ def get_firewalls(config: dict) -> List[dict]:
 
         # Inject resolved secret in memory only; never write back to YAML.
         firewall["api_key"] = api_key
+        firewall["verify"] = resolve_verify(firewall)
 
     return firewalls
+
+
+def resolve_verify(firewall: dict) -> Union[bool, str]:
+    """Validate and resolve the per-firewall `verify` field (RF-6).
+
+    Returns True/False for the boolean forms, or the CA file path as-is for
+    the path form (RNF-4). Raises ValueError naming the firewall, the field
+    and the reason when the value is not one of the three admitted forms
+    (RF-11) or the CA path cannot be used (RF-12). Never logs and never
+    touches the network: callers decide what to do with the error, exactly
+    like a missing API key env var.
+    """
+    name = firewall.get("name", "<unnamed>")
+    value = firewall.get("verify")
+
+    if value is None:
+        return True
+
+    # A bool is also an int in Python, so this check must come before any
+    # numeric check.
+    if isinstance(value, bool):
+        return value
+
+    if isinstance(value, str) and value.strip() != "":
+        if os.path.isdir(value):
+            raise ValueError(
+                f"Firewall '{name}': 'verify' path '{value}' is a directory, expected a file"
+            )
+        if not os.path.exists(value):
+            raise ValueError(
+                f"Firewall '{name}': 'verify' path '{value}' does not exist"
+            )
+        if not os.path.isfile(value):
+            raise ValueError(
+                f"Firewall '{name}': 'verify' path '{value}' is not a regular file"
+            )
+        try:
+            with open(value, "rb"):
+                pass
+        except OSError:
+            raise ValueError(
+                f"Firewall '{name}': 'verify' path '{value}' is not readable"
+            )
+        return value
+
+    raise ValueError(
+        f"Firewall '{name}': invalid 'verify' value (got {type(value).__name__}); "
+        f"expected true, false or a path to a CA file"
+    )
+
+
+def unverified_firewall_names(firewalls: List[dict]) -> List[str]:
+    """Returns the names of firewalls with `verify` set to False (RF-13, RF-14).
+
+    Pure: takes the already-resolved firewall list and never touches the
+    network, the filesystem or the log.
+    """
+    return [
+        fw.get("name", "<unnamed>") for fw in firewalls if fw.get("verify", True) is False
+    ]
 
 
 def get_interval(config: dict) -> int:

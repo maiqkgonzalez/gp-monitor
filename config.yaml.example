@@ -3,11 +3,23 @@ firewalls:
     host: 192.168.1.1            # Firewall IP or hostname
     api_key_env: FW_DATACENTER_01_API_KEY  # Name of the env var in .env holding the API key
     # gateway:                   # Omit or set null to monitor all gateways
+    # verify:                    # Optional. Controls certificate verification for this
+                                  # firewall. Three forms, nothing else is accepted:
+                                  #   - omitted, or `true`: verify against the default
+                                  #     trust store (certifi). This is the default if the
+                                  #     field is not present.
+                                  #   - `false`: do not verify the certificate at all. Use
+                                  #     only to test the tool, never in production.
+                                  #   - an absolute path to a CA file: verify only against
+                                  #     that CA, e.g. /etc/gp-monitor/ca/fw-datacenter-01.pem
+                                  # A relative path is resolved against the current working
+                                  # directory, so always write it absolute.
 
   - name: fw-branch-01
     host: 10.0.0.1
     api_key_env: FW_BRANCH_01_API_KEY
     gateway: "Branch-GW"         # Monitor a single gateway
+    verify: false                # Example: certificate verification disabled for this firewall
 
   - name: fw-hq-01
     host: 10.10.0.1
@@ -15,5 +27,6 @@ firewalls:
     gateway:                     # Monitor multiple specific gateways
       - "HQ-GW-North"
       - "HQ-GW-South"
+    verify: /etc/gp-monitor/ca/fw-hq-01.pem  # Example: verify only against this CA file
 
 interval: "10"                   # Polling interval in minutes
