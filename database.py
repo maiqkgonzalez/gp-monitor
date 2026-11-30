@@ -1,12 +1,26 @@
 import sqlite3
 import logging
 
-DB_NAME = "users_gp.db"
+DB_PATH = None  # injected once via set_db_path() (RF-8); no relative fallback
+
+
+def set_db_path(path) -> None:
+    """Injects the history's resolved absolute path once, at startup
+    (RF-8). A relative fallback here would reintroduce exactly the silent
+    failure this spec corrects: a history created in the wrong directory."""
+    global DB_PATH
+    DB_PATH = str(path)
+
+
+def _db_path() -> str:
+    if DB_PATH is None:
+        raise RuntimeError("database path not configured: call set_db_path() first")
+    return DB_PATH
 
 
 def create_table():
     """Creates the records table."""
-    with sqlite3.connect(DB_NAME) as conn:
+    with sqlite3.connect(_db_path()) as conn:
         cursor = conn.cursor()
         create_table_query = """
             CREATE TABLE IF NOT EXISTS records (
@@ -24,7 +38,7 @@ def create_table():
 
 def create_index():
     """Create an INDEX with columns firewall and timestamp"""
-    with sqlite3.connect(DB_NAME) as conn:
+    with sqlite3.connect(_db_path()) as conn:
         cursor = conn.cursor()
         create_index_query = """
         CREATE INDEX IF NOT EXISTS index_firewall
@@ -48,7 +62,7 @@ def insert_batch_records(records_list: list) -> bool:
     decides what to log and whether the round continues.
     """
     try:
-        with sqlite3.connect(DB_NAME) as conn:
+        with sqlite3.connect(_db_path()) as conn:
             cursor = conn.cursor()
             insert_query = """
             INSERT INTO records (firewall, gateway, users, timestamp, status)
@@ -70,4 +84,7 @@ def insert_batch_records(records_list: list) -> bool:
 
 
 if __name__ == "__main__":
+    from config_reader import db_path_for_monitor, read_config
+
+    set_db_path(db_path_for_monitor(read_config()))
     init_db()

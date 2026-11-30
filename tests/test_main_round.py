@@ -89,7 +89,7 @@ def test_error_outcome_with_failed_save_logs_exactly_two_error_lines(
     record = _record(status="error", error_code="3", error_message="Invalid gateway")
     monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     unwritable_path = tmp_path / "no-such-directory" / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(unwritable_path))
+    monkeypatch.setattr(database, "DB_PATH", str(unwritable_path))
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
 

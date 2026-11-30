@@ -43,7 +43,7 @@ def _records():
 
 
 def test_valid_batch_is_saved_and_returns_true(tmp_path, monkeypatch):
-    monkeypatch.setattr(database, "DB_NAME", str(tmp_path / "test.db"))
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "test.db"))
     database.create_table()
 
     saved = database.insert_batch_records(_records())
@@ -53,7 +53,7 @@ def test_valid_batch_is_saved_and_returns_true(tmp_path, monkeypatch):
 
 def test_error_and_disconnected_records_store_users_as_null(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(db_path))
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
     database.create_table()
 
     database.insert_batch_records(_records())
@@ -69,7 +69,7 @@ def test_error_and_disconnected_records_store_users_as_null(tmp_path, monkeypatc
 
 def test_unwritable_database_returns_false_without_raising(tmp_path, monkeypatch):
     unwritable_path = tmp_path / "no-such-directory" / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(unwritable_path))
+    monkeypatch.setattr(database, "DB_PATH", str(unwritable_path))
 
     saved = database.insert_batch_records(_records())
 
@@ -78,7 +78,7 @@ def test_unwritable_database_returns_false_without_raising(tmp_path, monkeypatch
 
 def test_unwritable_database_logs_only_the_exception_type(tmp_path, monkeypatch, caplog):
     unwritable_path = tmp_path / "no-such-directory" / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(unwritable_path))
+    monkeypatch.setattr(database, "DB_PATH", str(unwritable_path))
 
     with caplog.at_level(logging.DEBUG):
         database.insert_batch_records(_records())
@@ -106,7 +106,7 @@ def test_db_reader_connection_error_logs_only_the_exception_type(
 
 def _point_db_reader_and_database_at(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(db_path))
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
     monkeypatch.setattr(db_reader, "db_name", str(db_path))
     database.create_table()
     return db_path
@@ -148,7 +148,7 @@ def test_get_users_overtime_ignores_error_and_disconnected(tmp_path, monkeypatch
 def test_disconnect_cause_is_saved_like_any_other_disconnected_record(tmp_path, monkeypatch):
     """RNF-2: `disconnect_cause` (spec 002) is dropped on save, same as
     `internal_error` since spec 001 — the saved row is unaffected by it."""
-    monkeypatch.setattr(database, "DB_NAME", str(tmp_path / "test.db"))
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "test.db"))
     database.create_table()
 
     record = {
@@ -211,7 +211,7 @@ def test_successful_query_saves_the_same_record_regardless_of_verify_form(
         assert record["users"] == 1
 
     db_path = tmp_path / "test.db"
-    monkeypatch.setattr(database, "DB_NAME", str(db_path))
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
     database.create_table()
 
     saved = database.insert_batch_records([record_absent, record_false, record_ca])

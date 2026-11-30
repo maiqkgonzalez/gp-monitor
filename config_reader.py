@@ -1,8 +1,7 @@
 import os
 import yaml
-import logging
 from pathlib import Path
-from typing import List, Union
+from typing import List, NamedTuple, Optional, Union
 from dotenv import load_dotenv
 
 
@@ -243,19 +242,42 @@ def unverified_firewall_names(firewalls: List[dict]) -> List[str]:
     ]
 
 
-def get_interval(config: dict) -> int:
-    """Return the interval time for each monitor cycle. If was not found on config.yaml returns 5 by default"""
-    interval_config = config.get("interval", 5)
+class IntervalSetting(NamedTuple):
+    minutes: int
+    warning: Optional[str]
 
+
+class StartupConfig(NamedTuple):
+    db_path: Path
+    log_path: Path
+    interval: IntervalSetting
+    firewalls: List[dict]
+
+
+def resolve_interval(config: dict) -> IntervalSetting:
+    """Resolves the monitor cycle length, in minutes. An invalid value
+    falls back to 5 minutes, same as before this spec; the warning text is
+    returned as data instead of logged here (RF-12): this layer never
+    writes to the log, so whoever calls it logs it once the log file is
+    configured (RF-13, decision N-9)."""
+    raw = config.get("interval", 5)
     try:
-        interval = int(interval_config)
-
-        if interval <= 0:
-            logging.warning("Invalid interval value. Seted to 5 minutes by default")
-            return 5
-
-        return interval
-
+        minutes = int(raw)
+        if minutes <= 0:
+            raise ValueError
+        return IntervalSetting(minutes, None)
     except (ValueError, TypeError):
-        logging.warning("Invalid interval value. Seted to 5 minutes by default")
-        return 5
+        return IntervalSetting(5, "Invalid interval value. Seted to 5 minutes by default")
+
+
+def validate_startup_config(config: dict) -> StartupConfig:
+    """The monitor process's single validation phase (RF-13): resolves and
+    validates every field it needs before the log is configured and before
+    any file is created. Raises on the first rejection, naming the
+    field/path/reason; never logs (RF-12)."""
+    return StartupConfig(
+        db_path=db_path_for_monitor(config),
+        log_path=resolve_log_path(config),
+        interval=resolve_interval(config),
+        firewalls=get_firewalls(config),
+    )
