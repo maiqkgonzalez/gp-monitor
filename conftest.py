@@ -16,3 +16,11 @@ def isolate_warnings_filters():
     into another test regardless of execution order."""
     with warnings.catch_warnings():
         yield
+
+
+@pytest.fixture(autouse=True)
+def isolate_gp_monitor_config(monkeypatch):
+    """Remove GP_MONITOR_CONFIG from the environment before every test, so the
+    suite never resolves the real config.yaml of whoever runs it (spec 003,
+    RNF-4). Tests that need the variable set it explicitly via monkeypatch."""
+    monkeypatch.delenv("GP_MONITOR_CONFIG", raising=False)
