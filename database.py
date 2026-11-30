@@ -1,5 +1,6 @@
 import sqlite3
 import logging
+from typing import Optional
 
 DB_PATH = None  # injected once via set_db_path() (RF-8); no relative fallback
 
@@ -81,6 +82,24 @@ def insert_batch_records(records_list: list) -> bool:
     except sqlite3.Error as e:
         logging.debug(f"Database error: {type(e).__name__}")
         return False
+
+
+def purge_older_than(cutoff: str) -> Optional[int]:
+    """Deletes history rows whose timestamp is strictly before `cutoff`
+    (RF-25): a row that matches it exactly is kept, since "older than" is
+    not "older than or equal to". Returns the number of rows deleted, or
+    None if the purge failed (RF-27): the caller (main) decides what to
+    log, same pattern as insert_batch_records.
+    """
+    try:
+        with sqlite3.connect(_db_path()) as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM records WHERE timestamp < ?;", (cutoff,))
+            conn.commit()
+            return cursor.rowcount
+    except sqlite3.Error as e:
+        logging.debug(f"Database error: {type(e).__name__}")
+        return None
 
 
 if __name__ == "__main__":
