@@ -163,3 +163,15 @@ def format_blocked_redirect_line(firewall: str, gateway: Optional[str]) -> str:
 def format_unverified_firewalls_line(names: Iterable[str]) -> str:
     """Builds the RF-13 startup log line naming unverified firewalls."""
     return f"Certificate verification disabled for: {', '.join(names)}"
+
+
+def format_purge_line(deleted: int, cutoff: str) -> str:
+    """Builds the RF-26 log line for a purge that deleted at least one row."""
+    return f"Retention: deleted {deleted} records older than {cutoff} UTC"
+
+
+def format_purge_failure_line() -> str:
+    """Builds the RF-27 log line for a failed purge. Carries no exception
+    text, same rule as the rest of the project: the type already lives in
+    database.purge_older_than's own DEBUG line."""
+    return "Retention: purge failed, records were not deleted"
