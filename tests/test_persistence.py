@@ -223,6 +223,83 @@ def test_successful_query_saves_the_same_record_regardless_of_verify_form(
     assert rows == [("connected", 1), ("connected", 1), ("connected", 1)]
 
 
+def test_history_columns_are_unchanged_by_this_spec(tmp_path, monkeypatch):
+    """RNF-2: the schema is untouched by spec 003 — same five user-facing
+    columns as before, no zone column added (RF-6)."""
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "test.db"))
+    database.create_table()
+
+    with sqlite3.connect(tmp_path / "test.db") as conn:
+        cols = [d[0] for d in conn.execute("SELECT * FROM records").description]
+
+    assert cols == ["id", "timestamp", "users", "firewall", "gateway", "status"]
+
+
+def test_saved_timestamp_is_utc_and_keeps_the_fixed_width_format(tmp_path, monkeypatch):
+    """RNF-2: the text format of the saved mark doesn't change (RF-1,
+    RF-6) — only the zone it represents does, end-to-end through
+    data_processor and database."""
+    monkeypatch.setattr(
+        data_processor,
+        "get_connected_users",
+        lambda host, api_key, gateway, verify: FirewallResponse(SUCCESS_BODY, False, False),
+    )
+    firewall = {
+        "name": "fw-test",
+        "host": "fw-test.example",
+        "api_key": "TESTKEY123",
+        "gateway": "gw-test",
+    }
+    record = data_processor.process_firewall_data(firewall, secrets=set(), now=FIXED_NOW)[0]
+
+    db_path = tmp_path / "test.db"
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
+    database.create_table()
+    database.insert_batch_records([record])
+
+    with sqlite3.connect(db_path) as conn:
+        saved_timestamp = conn.execute("SELECT timestamp FROM records").fetchone()[0]
+
+    assert saved_timestamp == "2026-01-02 03:04:05"
+    datetime.strptime(saved_timestamp, "%Y-%m-%d %H:%M:%S")  # fixed-width, no zone suffix
+
+
+def test_a_record_with_every_spec_001_and_002_field_saves_the_same_row_as_before(
+    tmp_path, monkeypatch
+):
+    """RNF-2: none of this spec's changes alter which fields make it into
+    the row — internal_error, error_code, error_message and
+    disconnect_cause are still dropped on save, exactly as before."""
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "test.db"))
+    database.create_table()
+
+    record = {
+        "firewall": "fw-test",
+        "gateway": "gw-test",
+        "users": None,
+        "timestamp": "2026-01-01 00:00:00",
+        "status": "error",
+        "error_code": "3",
+        "error_message": "Invalid gateway",
+        "internal_error": None,
+        "disconnect_cause": None,
+    }
+
+    saved = database.insert_batch_records([record])
+    assert saved is True
+
+    with sqlite3.connect(tmp_path / "test.db") as conn:
+        cols = [d[0] for d in conn.execute("SELECT * FROM records").description]
+        row = dict(zip(cols, conn.execute("SELECT * FROM records").fetchone()))
+
+    assert cols == ["id", "timestamp", "users", "firewall", "gateway", "status"]
+    assert row["timestamp"] == "2026-01-01 00:00:00"
+    assert row["status"] == "error"
+    assert row["users"] is None
+    assert row["firewall"] == "fw-test"
+    assert row["gateway"] == "gw-test"
+
+
 def test_api_key_is_never_persisted_or_logged(tmp_path, monkeypatch, caplog):
     db_path = _point_db_reader_and_database_at(tmp_path, monkeypatch)
     secret = "TESTKEY123"

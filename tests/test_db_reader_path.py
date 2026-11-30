@@ -133,3 +133,30 @@ def test_db_reader_does_not_import_get_firewalls_or_api_connector():
     assert "get_firewalls" not in vars(db_reader)
     assert "resolve_verify" not in vars(db_reader)
     assert "api_connector" not in vars(db_reader)
+
+
+def test_reading_never_purges_rows_no_matter_how_old(tmp_path, monkeypatch):
+    """RF-24: only the monitor process purges. Querying through db_reader
+    with retention_days configured must never delete anything, however
+    old the rows are."""
+    _use_project_dir(monkeypatch, tmp_path)
+    db_path = tmp_path / "history.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "CREATE TABLE records (firewall TEXT, gateway TEXT, users INTEGER, "
+            "timestamp TEXT, status TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO records VALUES "
+            "('fw-test', 'gw-test', 1, '2000-01-01 00:00:00', 'connected')"
+        )
+    _write_config(tmp_path, "db_path: history.db\nretention_days: 1\n")
+
+    db_reader.get_max_users_per_firewall(["fw-test"])
+    db_reader.get_users_overtime(["fw-test"], "1999-01-01 00:00:00", "2100-01-01 00:00:00")
+
+    with sqlite3.connect(db_path) as conn:
+        remaining = conn.execute("SELECT COUNT(*) FROM records").fetchone()[0]
+    assert remaining == 1
+    assert "retention" not in vars(db_reader)
+    assert "purge_older_than" not in vars(db_reader)

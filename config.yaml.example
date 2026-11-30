@@ -30,3 +30,51 @@ firewalls:
     verify: /etc/gp-monitor/ca/fw-hq-01.pem  # Example: verify only against this CA file
 
 interval: "10"                   # Polling interval in minutes
+
+# db_path:                        # Optional. Path to the SQLite history file.
+                                  #   - omitted, or null: defaults to "users_gp.db" inside the
+                                  #     installed tool's own directory (never the directory the
+                                  #     process happens to be launched from).
+                                  #   - absolute: used as-is, e.g. /var/lib/gp-monitor/users_gp.db
+                                  #   - relative: resolved against the tool's own directory, not
+                                  #     the current working directory, e.g. "data/users_gp.db"
+                                  # `~` and environment variables are never expanded: a value
+                                  # starting with `~` is just a literal path component.
+                                  # The parent directory must already exist and be writable, and
+                                  # the file itself must be writable if it already exists; the
+                                  # tool never creates missing directories. db_path and log_path
+                                  # must not resolve to the same file (compared as normalized
+                                  # text, so two paths that only coincide through a symlink are
+                                  # not detected).
+
+# log_path:                       # Optional. Path to the log file. Same rules as db_path above
+                                  # (default "gp_monitor.log" inside the tool's own directory,
+                                  # same resolution, same `~`/env-var behavior, same writability
+                                  # checks, must differ from db_path).
+
+# retention_days:                 # Optional. How many days of history to keep, as a moving
+                                  # 24-hour window from "now", not a calendar-day boundary.
+                                  #   - omitted, or null: never purge; the full history is kept
+                                  #     (the default, same as before this field existed).
+                                  #   - an integer, or a digits-only string (leading zeros are
+                                  #     fine, e.g. "090"), from 1 to 36500 (100 years). Any other
+                                  #     value (0, negative, decimals, booleans, non-numeric text,
+                                  #     or anything above 36500) is rejected at startup.
+                                  # The purge runs once at startup and then at most once every
+                                  # 24 hours while the monitor process is running; only that
+                                  # process ever purges, never the dashboard.
+
+# Timestamps written to the history and to the log are in UTC. Rows written before this
+# field existed are in local time and are not converted or flagged in any way: a series
+# that crosses that cutoff shows a jump equal to the local time zone's offset. This is a
+# known, accepted cost, not a bug.
+
+# The config file itself cannot say where it is, so its location is not a field here: the
+# tool looks for "config.yaml" inside its own directory by default. Set the GP_MONITOR_CONFIG
+# environment variable (not a YAML field) to point it at a different file; a relative value
+# resolves the same way as db_path above, and `~`/env vars are not expanded there either.
+
+# Note the asymmetry with each firewall's `verify` field above: unlike db_path, log_path and
+# GP_MONITOR_CONFIG, a relative path in `verify` resolves against the current working
+# directory, not the tool's own directory. This is deliberate (spec 002 is not revisited by
+# this change) but easy to miss, so always write `verify` as an absolute path.
