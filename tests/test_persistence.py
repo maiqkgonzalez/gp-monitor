@@ -91,7 +91,7 @@ def test_unwritable_database_logs_only_the_exception_type(tmp_path, monkeypatch,
 def test_db_reader_connection_error_logs_only_the_exception_type(
     tmp_path, monkeypatch, caplog
 ):
-    monkeypatch.setattr(db_reader, "db_name", str(tmp_path / "test.db"))
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(tmp_path / "test.db"))
 
     with caplog.at_level(logging.DEBUG):
         try:
@@ -107,7 +107,7 @@ def test_db_reader_connection_error_logs_only_the_exception_type(
 def _point_db_reader_and_database_at(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
     monkeypatch.setattr(database, "DB_PATH", str(db_path))
-    monkeypatch.setattr(db_reader, "db_name", str(db_path))
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(db_path))
     database.create_table()
     return db_path
 
