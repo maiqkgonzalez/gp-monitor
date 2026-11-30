@@ -1,4 +1,5 @@
 import time
+import clock
 from api_connector import silence_insecure_request_warning
 from config_reader import get_firewalls, get_interval, read_config, unverified_firewall_names
 from data_processor import process_firewall_data
@@ -25,7 +26,8 @@ def run_monitor_round(round_count: int, firewalls: list, secrets: set):
 
     for firewall in firewalls:
         try:
-            records = process_firewall_data(firewall, secrets)
+            now = clock.utc_now()  # one instant per firewall (RF-7)
+            records = process_firewall_data(firewall, secrets, now)
         except Exception as e:
             # Last-resort net: nothing before a query exists yet, so there are
             # no per-gateway records to lose here (RF-10).

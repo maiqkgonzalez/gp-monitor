@@ -1,10 +1,13 @@
 import logging
 import sqlite3
+from datetime import datetime, timezone
 
 import data_processor
 import database
 import db_reader
 from api_connector import FirewallResponse
+
+FIXED_NOW = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
 
 SUCCESS_BODY = (
     '<response status="success">'
@@ -188,7 +191,7 @@ def test_successful_query_saves_the_same_record_regardless_of_verify_form(
     ca_path.write_text("fake-ca-for-test")
 
     def _record(firewall):
-        return data_processor.process_firewall_data(firewall, secrets=set())[0]
+        return data_processor.process_firewall_data(firewall, secrets=set(), now=FIXED_NOW)[0]
 
     firewall_without_verify = {
         "name": "fw-test",

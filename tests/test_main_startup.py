@@ -20,7 +20,7 @@ def _stub_main_startup(monkeypatch, firewalls):
     monkeypatch.setattr(main, "read_config", lambda: {"interval": 1})
     monkeypatch.setattr(main, "init_db", lambda: None)
     monkeypatch.setattr(main, "get_firewalls", lambda config: firewalls)
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
     monkeypatch.setattr(main.time, "sleep", lambda seconds: (_ for _ in ()).throw(KeyboardInterrupt))
 

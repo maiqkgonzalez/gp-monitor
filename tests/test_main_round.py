@@ -1,4 +1,6 @@
 import logging
+from datetime import datetime, timezone
+from itertools import count
 
 import data_processor
 import database
@@ -35,9 +37,38 @@ def _record(
     }
 
 
+def test_round_reads_one_instant_per_firewall_gateways_share_it(monkeypatch, caplog):
+    instants = (datetime(2026, 1, 1, 0, 0, n, tzinfo=timezone.utc) for n in count(0))
+    monkeypatch.setattr(main.clock, "utc_now", lambda: next(instants))
+
+    captured = {}
+
+    def fake_process(firewall, secrets, now):
+        captured[firewall["name"]] = now
+        return [
+            _record(firewall=firewall["name"], gateway="gw-a"),
+            _record(firewall=firewall["name"], gateway="gw-b"),
+        ]
+
+    monkeypatch.setattr(main, "process_firewall_data", fake_process)
+    monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
+
+    firewalls = [
+        {"name": "fw-first", "host": "fw-first.example", "api_key": "TESTKEY123"},
+        {"name": "fw-second", "host": "fw-second.example", "api_key": "TESTKEY456"},
+    ]
+
+    with caplog.at_level(logging.INFO):
+        main.run_monitor_round(1, firewalls, {"TESTKEY123", "TESTKEY456"})
+
+    assert captured["fw-first"] != captured["fw-second"]
+    assert captured["fw-first"] == datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+    assert captured["fw-second"] == datetime(2026, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
+
+
 def test_error_outcome_logs_exactly_one_error_line_with_details(monkeypatch, caplog):
     record = _record(status="error", error_code="3", error_message="Invalid gateway")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -56,7 +87,7 @@ def test_error_outcome_with_failed_save_logs_exactly_two_error_lines(
     monkeypatch, caplog, tmp_path
 ):
     record = _record(status="error", error_code="3", error_message="Invalid gateway")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     unwritable_path = tmp_path / "no-such-directory" / "test.db"
     monkeypatch.setattr(database, "DB_NAME", str(unwritable_path))
 
@@ -75,7 +106,7 @@ def test_error_outcome_with_failed_save_logs_exactly_two_error_lines(
 
 def test_missing_gateway_uses_all_gateways_marker(monkeypatch, caplog):
     record = _record(gateway=None, status="error", error_code="3", error_message="Invalid key")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -93,7 +124,7 @@ def test_missing_gateway_uses_all_gateways_marker(monkeypatch, caplog):
 def test_round_continues_after_a_firewall_raises(monkeypatch, caplog):
     good_record = _record(firewall="fw-ok", status="connected", users=2)
 
-    def fake_process(firewall, secrets):
+    def fake_process(firewall, secrets, now):
         if firewall["name"] == "fw-broken":
             raise RuntimeError("boom")
         return [good_record]
@@ -119,7 +150,7 @@ def test_round_continues_and_logs_discard_when_save_fails(monkeypatch, caplog):
     failing_record = _record(firewall="fw-fail", status="connected", users=5)
     ok_record = _record(firewall="fw-ok", status="connected", users=2)
 
-    def fake_process(firewall, secrets):
+    def fake_process(firewall, secrets, now):
         return [failing_record] if firewall["name"] == "fw-fail" else [ok_record]
 
     def fake_insert(records):
@@ -188,7 +219,7 @@ def test_internal_failure_on_third_of_four_gateways_saves_all_and_logs_once(
 
 def test_disconnected_without_internal_error_logs_at_info_not_error(monkeypatch, caplog):
     record = _record(status="disconnected")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -236,7 +267,7 @@ def test_tls_failure_cause_logs_exactly_one_warning_and_no_error_or_info_disconn
     monkeypatch, caplog
 ):
     record = _record(status="disconnected", disconnect_cause="tls_verification")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -260,7 +291,7 @@ def test_blocked_redirect_cause_logs_exactly_one_warning_and_no_error_or_info_di
     monkeypatch, caplog
 ):
     record = _record(status="disconnected", disconnect_cause="blocked_redirect")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -286,7 +317,7 @@ def test_tls_failure_with_failed_save_logs_one_warning_and_exactly_one_error(
     monkeypatch, caplog
 ):
     record = _record(status="disconnected", disconnect_cause="tls_verification")
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: False)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -310,7 +341,7 @@ def test_legible_redirect_error_body_logs_error_line_and_no_warning(monkeypatch,
         error_message="Invalid gateway",
         disconnect_cause=None,
     )
-    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets: [record])
+    monkeypatch.setattr(main, "process_firewall_data", lambda firewall, secrets, now: [record])
     monkeypatch.setattr(main, "insert_batch_records", lambda records: True)
 
     firewalls = [{"name": "fw-test", "host": "fw-test.example", "api_key": "TESTKEY123"}]
@@ -331,7 +362,7 @@ def test_save_that_raises_is_treated_as_discarded_not_as_round_failure(monkeypat
     failing_record = _record(firewall="fw-fail", status="connected", users=5)
     ok_record = _record(firewall="fw-ok", status="connected", users=2)
 
-    def fake_process(firewall, secrets):
+    def fake_process(firewall, secrets, now):
         return [failing_record] if firewall["name"] == "fw-fail" else [ok_record]
 
     def fake_insert(records):
