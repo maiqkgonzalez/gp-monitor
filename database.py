@@ -1,10 +1,12 @@
 import sqlite3
 import logging
 
+DB_NAME = "users_gp.db"
+
 
 def create_table():
     """Creates the records table."""
-    with sqlite3.connect("users_gp.db") as conn:
+    with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         create_table_query = """
             CREATE TABLE IF NOT EXISTS records (
@@ -22,7 +24,7 @@ def create_table():
 
 def create_index():
     """Create an INDEX with columns firewall and timestamp"""
-    with sqlite3.connect("users_gp.db") as conn:
+    with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         create_index_query = """
         CREATE INDEX IF NOT EXISTS index_firewall
@@ -39,10 +41,14 @@ def init_db():
     create_index()
 
 
-def insert_batch_records(records_list: list):
-    """Inserts all records from the firewall list into the DB using a single connection."""
+def insert_batch_records(records_list: list) -> bool:
+    """Inserts all records from the firewall list into the DB using a single connection.
+
+    Returns True if the batch was saved, False otherwise (RF-10): the caller
+    decides what to log and whether the round continues.
+    """
     try:
-        with sqlite3.connect("users_gp.db") as conn:
+        with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
             insert_query = """
             INSERT INTO records (firewall, gateway, users, timestamp, status)
@@ -57,8 +63,10 @@ def insert_batch_records(records_list: list):
 
             cursor.executemany(insert_query, values)
             conn.commit()
+        return True
     except sqlite3.Error as e:
-        logging.error(f"Database error: {e}")
+        logging.debug(f"Database error: {type(e).__name__}")
+        return False
 
 
 if __name__ == "__main__":

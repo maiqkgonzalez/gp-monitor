@@ -15,7 +15,7 @@ def get_db_connection():
         conn.commit()
     except sqlite3.Error as e:
         conn.rollback()
-        logging.error(f"Data base error: {e}")
+        logging.error(f"Database error: {type(e).__name__}")
         raise
     finally:
         conn.close()
