@@ -250,8 +250,46 @@ class IntervalSetting(NamedTuple):
 class StartupConfig(NamedTuple):
     db_path: Path
     log_path: Path
+    retention_days: Optional[int]
     interval: IntervalSetting
     firewalls: List[dict]
+
+
+MAX_RETENTION_DAYS = 36500
+
+
+def resolve_retention_days(config: dict) -> Optional[int]:
+    """Validates and resolves the optional `retention_days` field (RF-19 to
+    RF-21). None means the field is absent or null: never purge (RF-20).
+    Raises ValueError naming the field, the value and the reason when the
+    value fails either of RF-19's two independent conditions: form (an
+    integer, or a string that is made up of only digits once stripped,
+    leading zeros allowed) and range (1 to MAX_RETENTION_DAYS, applied
+    identically to both forms). Never logs (RF-12)."""
+    value = config.get("retention_days")
+    if value is None:
+        return None
+
+    # A bool is also an int in Python, so this check must come before the
+    # int check (same reasoning as resolve_verify).
+    if isinstance(value, bool):
+        raise ValueError(
+            f"'retention_days' must be an integer or a digits-only string, got {value!r}"
+        )
+    if isinstance(value, int):
+        days = value
+    elif isinstance(value, str) and value.strip().isdigit():
+        days = int(value.strip())
+    else:
+        raise ValueError(
+            f"'retention_days' must be an integer or a digits-only string, got {value!r}"
+        )
+
+    if not (1 <= days <= MAX_RETENTION_DAYS):
+        raise ValueError(
+            f"'retention_days' must be between 1 and {MAX_RETENTION_DAYS}, got {value!r}"
+        )
+    return days
 
 
 def resolve_interval(config: dict) -> IntervalSetting:
@@ -278,6 +316,7 @@ def validate_startup_config(config: dict) -> StartupConfig:
     return StartupConfig(
         db_path=db_path_for_monitor(config),
         log_path=resolve_log_path(config),
+        retention_days=resolve_retention_days(config),
         interval=resolve_interval(config),
         firewalls=get_firewalls(config),
     )
