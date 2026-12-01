@@ -1,20 +1,20 @@
-import datetime
-
+import clock
 from api_connector import get_connected_users
 from response_parser import classify, disconnect_cause, redact, sanitize_message
 
 
-def process_firewall_data(firewall: dict, secrets) -> list:
+def process_firewall_data(firewall: dict, secrets, now) -> list:
     """
     Processes information for each firewall. Returns a list of records to insert into the DB.
 
     `secrets` is the set of all configured API keys, used to redact any error
-    message that might reproduce one (RF-8).
+    message that might reproduce one (RF-8). `now` is the UTC reference
+    instant for this query (spec 003, RF-4): it has no default, so the
+    caller must always supply it instead of this function reading the clock.
     """
     db_records_list = []
 
-    now = datetime.datetime.now()
-    timestamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = clock.format_timestamp(now)
 
     name = firewall["name"]
     host = firewall["host"]

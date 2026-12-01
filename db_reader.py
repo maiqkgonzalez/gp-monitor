@@ -2,13 +2,29 @@ import sqlite3
 from contextlib import contextmanager
 import logging
 
-db_name = "users_gp.db"
+import config_reader
+
+_DB_PATH = None  # cached per process, resolved lazily (RNF-5)
+
+
+def get_db_path() -> str:
+    """Resolves db_path the first time it's needed and caches it for the
+    rest of the process (RNF-5, decision 7): importing this module must
+    not read any file, and every later query reuses the same value instead
+    of reloading the YAML. Loads only `db_path` from the configuration:
+    no API keys, no `verify`, no `log_path`, no `retention_days` (RF-14,
+    decision U-6) — this layer works with no `api_key_env` defined
+    anywhere and no `.env` file."""
+    global _DB_PATH
+    if _DB_PATH is None:
+        _DB_PATH = str(config_reader.db_path_for_reader(config_reader.read_config()))
+    return _DB_PATH
 
 
 @contextmanager
 def get_db_connection():
     """Returns DB connection"""
-    conn = sqlite3.connect(db_name)
+    conn = sqlite3.connect(get_db_path())
 
     try:
         yield conn

@@ -1,22 +1,151 @@
 import os
 import yaml
-import logging
-from typing import List, Union
+from pathlib import Path
+from typing import List, NamedTuple, Optional, Union
 from dotenv import load_dotenv
 
 
-def read_config() -> dict:
-    """Reads the config.yaml file and returns the full dictionary."""
-    try:
-        with open("config.yaml", "r") as file:
-            return yaml.safe_load(file)
+def project_dir() -> Path:
+    """The installed tool's own code directory: the anchor for every
+    default path and every relative path configured by the user (RF-8,
+    RF-9, RF-10, RF-15). Never the process working directory."""
+    return Path(__file__).resolve().parent
 
+
+def _resolve_path(value: str) -> Path:
+    """The one resolution rule shared by db_path, log_path and
+    GP_MONITOR_CONFIG (RF-9, RF-16): an absolute value is used as-is, a
+    relative one resolves against project_dir(), never the working
+    directory. '~' is never expanded: a value starting with it is just a
+    regular path component (RF-9)."""
+    path = Path(value)
+    return path if path.is_absolute() else project_dir() / path
+
+
+def _normalize(path: Path) -> Path:
+    """Normalized text form of a path, without resolving symlinks or
+    touching the filesystem (decision N-7): '.', '..' and repeated
+    separators collapse, but two paths that only coincide through a
+    symlink are not detected as the same file."""
+    return Path(os.path.normpath(str(path)))
+
+
+def config_path() -> Path:
+    """Where the config file lives (RF-15, RF-16). When GP_MONITOR_CONFIG
+    is set to a non-blank value it overrides the default location inside
+    project_dir(); a relative value in it resolves with the same rule as
+    db_path and log_path, but it inherits none of RF-11's write-related
+    rejections, since this path is only ever read (decision N-8). Raises
+    ValueError naming the variable, the path and the reason (RF-17) and
+    never falls back to the default when the variable is set and invalid.
+    Never logs (RF-12)."""
+    raw = os.environ.get("GP_MONITOR_CONFIG")
+    if raw is None or raw.strip() == "":
+        return project_dir() / "config.yaml"
+
+    path = _normalize(_resolve_path(raw))
+    if not path.exists():
+        raise ValueError(f"GP_MONITOR_CONFIG path '{path}' does not exist")
+    if not path.is_file():
+        raise ValueError(f"GP_MONITOR_CONFIG path '{path}' is not a regular file")
+    try:
+        with open(path, "rb"):
+            pass
+    except OSError:
+        raise ValueError(f"GP_MONITOR_CONFIG path '{path}' is not readable")
+    return path
+
+
+def read_config() -> dict:
+    """Reads the config file at config_path() and returns the full
+    dictionary (RF-18). Never logs (RF-12): the caller decides what to do
+    with a missing file or invalid YAML. Raises ValueError, not whatever
+    the first `.get()` downstream would raise, when the file is empty or
+    its root isn't a mapping (RF-12, RF-18): both the monitor process and
+    the read-only layer call this function before treating the result as
+    a dict, so the check lives here once instead of in each of them."""
+    path = config_path()
+    try:
+        with open(path, "r") as file:
+            loaded = yaml.safe_load(file)
     except FileNotFoundError:
-        logging.error(f"Configuration file not found")
-        raise
-    except yaml.YAMLError as e:
-        logging.error(f"Error parsing YAML: {e}")
-        raise
+        raise FileNotFoundError(f"Configuration file not found: {path}")
+
+    if loaded is None:
+        raise ValueError(f"Config file is empty: {path}")
+    if not isinstance(loaded, dict):
+        raise ValueError(
+            f"Config file must be a mapping, got {type(loaded).__name__}: {path}"
+        )
+    return loaded
+
+
+def _configured_path(config: dict, field: str, default_name: str, *, writable: bool) -> Path:
+    """Shared resolution and validation for db_path and log_path (RF-9,
+    RF-10, RF-11). `writable` selects the full rejection list for whoever
+    writes the file (the monitor process), or only the subset that does
+    not depend on write permission for whoever just reads it (decision
+    N-11). Never creates a file or a directory, and never logs (RF-12)."""
+    value = config.get(field)
+    if value is None:
+        path = project_dir() / default_name
+    else:
+        if not isinstance(value, str) or value.strip() == "":
+            raise ValueError(f"'{field}' must be a non-empty string, got {value!r}")
+        path = _resolve_path(value)
+    path = _normalize(path)
+
+    if path.is_dir():
+        raise ValueError(f"'{field}' path '{path}' is a directory, expected a file")
+    parent = path.parent
+    if not parent.exists():
+        raise ValueError(f"'{field}' path '{path}': parent directory does not exist")
+    if not parent.is_dir():
+        raise ValueError(f"'{field}' path '{path}': parent is not a directory")
+    if writable:
+        if not os.access(parent, os.W_OK):
+            raise ValueError(f"'{field}' path '{path}': parent directory is not writable")
+        if path.exists() and not os.access(path, os.W_OK):
+            raise ValueError(f"'{field}' path '{path}': file exists and is not writable")
+    return path
+
+
+def _reject_if_same_path(db_path: Path, log_path: Path) -> None:
+    """db_path and log_path must not resolve to the same normalized text,
+    or the log writer would silently corrupt the history (RF-11, decision
+    N-4). The comparison is purely textual: a coincidence that only exists
+    through a symlink, a hard link or a mount point is not detected
+    (decision N-7)."""
+    if str(db_path) == str(log_path):
+        raise ValueError(
+            f"'db_path' and 'log_path' resolve to the same file: '{db_path}'"
+        )
+
+
+def db_path_for_monitor(config: dict) -> Path:
+    """The history's path for whoever writes it (the monitor process): the
+    full RF-11 rejection list, including the db_path/log_path coincidence
+    (RF-8, RF-9, RF-10, RF-11)."""
+    db_path = _configured_path(config, "db_path", "users_gp.db", writable=True)
+    log_path = _configured_path(config, "log_path", "gp_monitor.log", writable=True)
+    _reject_if_same_path(db_path, log_path)
+    return db_path
+
+
+def db_path_for_reader(config: dict) -> Path:
+    """The history's path for whoever only reads it: the read-only subset
+    of RF-11, with no comparison against log_path, which the reader never
+    loads (RF-14, decision N-11)."""
+    return _configured_path(config, "db_path", "users_gp.db", writable=False)
+
+
+def resolve_log_path(config: dict) -> Path:
+    """The log file's path for the monitor process: the full RF-11
+    rejection list, including the db_path/log_path coincidence."""
+    db_path = _configured_path(config, "db_path", "users_gp.db", writable=True)
+    log_path = _configured_path(config, "log_path", "gp_monitor.log", writable=True)
+    _reject_if_same_path(db_path, log_path)
+    return log_path
 
 
 def get_firewalls(config: dict) -> List[dict]:
@@ -24,25 +153,19 @@ def get_firewalls(config: dict) -> List[dict]:
 
     config.yaml must define `api_key_env` (env var name) per firewall.
     Secrets are never stored in YAML, only referenced. Values are loaded
-    from `.env` / process environment via python-dotenv.
+    from `.env` / process environment via python-dotenv. Never logs
+    (RF-12): the caller decides what to do with a malformed config.
     """
-    
+
     firewalls_config = config
 
     if firewalls_config is None:
         raise ValueError("Config file is empty")
 
-    try:
-        firewalls = firewalls_config["firewalls"]
+    firewalls = firewalls_config["firewalls"]
 
-        if not isinstance(firewalls, list) or len(firewalls) == 0:
-            raise ValueError("No firewalls defined in config")
-    except KeyError:
-        logging.error("The key 'firewalls' was not found in the YAML file..")
-        raise
-    except Exception as e:
-        logging.error(f"Unexpected error: {e}")
-        raise
+    if not isinstance(firewalls, list) or len(firewalls) == 0:
+        raise ValueError("No firewalls defined in config")
 
     # Load secrets from .env (no-op if file is missing; systemd can
     # provide them via EnvironmentFile instead).
@@ -131,19 +254,81 @@ def unverified_firewall_names(firewalls: List[dict]) -> List[str]:
     ]
 
 
-def get_interval(config: dict) -> int:
-    """Return the interval time for each monitor cycle. If was not found on config.yaml returns 5 by default"""
-    interval_config = config.get("interval", 5)
+class IntervalSetting(NamedTuple):
+    minutes: int
+    warning: Optional[str]
 
+
+class StartupConfig(NamedTuple):
+    db_path: Path
+    log_path: Path
+    retention_days: Optional[int]
+    interval: IntervalSetting
+    firewalls: List[dict]
+
+
+MAX_RETENTION_DAYS = 36500
+
+
+def resolve_retention_days(config: dict) -> Optional[int]:
+    """Validates and resolves the optional `retention_days` field (RF-19 to
+    RF-21). None means the field is absent or null: never purge (RF-20).
+    Raises ValueError naming the field, the value and the reason when the
+    value fails either of RF-19's two independent conditions: form (an
+    integer, or a string that is made up of only digits once stripped,
+    leading zeros allowed) and range (1 to MAX_RETENTION_DAYS, applied
+    identically to both forms). Never logs (RF-12)."""
+    value = config.get("retention_days")
+    if value is None:
+        return None
+
+    # A bool is also an int in Python, so this check must come before the
+    # int check (same reasoning as resolve_verify).
+    if isinstance(value, bool):
+        raise ValueError(
+            f"'retention_days' must be an integer or a digits-only string, got {value!r}"
+        )
+    if isinstance(value, int):
+        days = value
+    elif isinstance(value, str) and value.strip().isdigit():
+        days = int(value.strip())
+    else:
+        raise ValueError(
+            f"'retention_days' must be an integer or a digits-only string, got {value!r}"
+        )
+
+    if not (1 <= days <= MAX_RETENTION_DAYS):
+        raise ValueError(
+            f"'retention_days' must be between 1 and {MAX_RETENTION_DAYS}, got {value!r}"
+        )
+    return days
+
+
+def resolve_interval(config: dict) -> IntervalSetting:
+    """Resolves the monitor cycle length, in minutes. An invalid value
+    falls back to 5 minutes, same as before this spec; the warning text is
+    returned as data instead of logged here (RF-12): this layer never
+    writes to the log, so whoever calls it logs it once the log file is
+    configured (RF-13, decision N-9)."""
+    raw = config.get("interval", 5)
     try:
-        interval = int(interval_config)
-
-        if interval <= 0:
-            logging.warning("Invalid interval value. Seted to 5 minutes by default")
-            return 5
-
-        return interval
-
+        minutes = int(raw)
+        if minutes <= 0:
+            raise ValueError
+        return IntervalSetting(minutes, None)
     except (ValueError, TypeError):
-        logging.warning("Invalid interval value. Seted to 5 minutes by default")
-        return 5
+        return IntervalSetting(5, "Invalid interval value. Seted to 5 minutes by default")
+
+
+def validate_startup_config(config: dict) -> StartupConfig:
+    """The monitor process's single validation phase (RF-13): resolves and
+    validates every field it needs before the log is configured and before
+    any file is created. Raises on the first rejection, naming the
+    field/path/reason; never logs (RF-12)."""
+    return StartupConfig(
+        db_path=db_path_for_monitor(config),
+        log_path=resolve_log_path(config),
+        retention_days=resolve_retention_days(config),
+        interval=resolve_interval(config),
+        firewalls=get_firewalls(config),
+    )
