@@ -59,13 +59,25 @@ def config_path() -> Path:
 def read_config() -> dict:
     """Reads the config file at config_path() and returns the full
     dictionary (RF-18). Never logs (RF-12): the caller decides what to do
-    with a missing file or invalid YAML."""
+    with a missing file or invalid YAML. Raises ValueError, not whatever
+    the first `.get()` downstream would raise, when the file is empty or
+    its root isn't a mapping (RF-12, RF-18): both the monitor process and
+    the read-only layer call this function before treating the result as
+    a dict, so the check lives here once instead of in each of them."""
     path = config_path()
     try:
         with open(path, "r") as file:
-            return yaml.safe_load(file)
+            loaded = yaml.safe_load(file)
     except FileNotFoundError:
         raise FileNotFoundError(f"Configuration file not found: {path}")
+
+    if loaded is None:
+        raise ValueError(f"Config file is empty: {path}")
+    if not isinstance(loaded, dict):
+        raise ValueError(
+            f"Config file must be a mapping, got {type(loaded).__name__}: {path}"
+        )
+    return loaded
 
 
 def _configured_path(config: dict, field: str, default_name: str, *, writable: bool) -> Path:

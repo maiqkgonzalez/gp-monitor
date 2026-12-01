@@ -129,6 +129,32 @@ def test_missing_config_fails_naming_the_path(tmp_path, monkeypatch):
         db_reader.get_db_path()
 
 
+def test_get_db_path_rejects_an_empty_config_file(tmp_path, monkeypatch):
+    """RF-14, RF-18: an empty config.yaml must raise a clear ValueError
+    here too, not an AttributeError the first time something calls
+    config.get()."""
+    _use_project_dir(monkeypatch, tmp_path)
+    _write_config(tmp_path, "")
+    before = set(tmp_path.iterdir())
+
+    with pytest.raises(ValueError, match="empty"):
+        db_reader.get_db_path()
+
+    assert set(tmp_path.iterdir()) == before
+
+
+def test_get_db_path_rejects_a_config_file_with_a_list_root(tmp_path, monkeypatch):
+    """RF-14, RF-18: same for a config.yaml whose root isn't a mapping."""
+    _use_project_dir(monkeypatch, tmp_path)
+    _write_config(tmp_path, "- a\n- b\n")
+    before = set(tmp_path.iterdir())
+
+    with pytest.raises(ValueError, match="mapping"):
+        db_reader.get_db_path()
+
+    assert set(tmp_path.iterdir()) == before
+
+
 def test_db_reader_does_not_import_get_firewalls_or_api_connector():
     assert "get_firewalls" not in vars(db_reader)
     assert "resolve_verify" not in vars(db_reader)

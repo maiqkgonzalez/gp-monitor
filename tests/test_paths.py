@@ -365,6 +365,34 @@ def test_read_config_reads_existing_yaml_via_env_var(tmp_path, monkeypatch):
     assert read_config() == {"interval": 7}
 
 
+def test_read_config_rejects_an_empty_file(tmp_path, monkeypatch):
+    """RF-12, RF-18: an empty file parses to None, not a dict. This must
+    raise ValueError here, before any caller treats it as a mapping."""
+    _use_project_dir(monkeypatch, tmp_path)
+    (tmp_path / "config.yaml").write_text("")
+
+    with pytest.raises(ValueError, match="empty"):
+        read_config()
+
+
+@pytest.mark.parametrize(
+    "yaml_text",
+    [
+        "- a\n- b\n",  # a list at the root
+        "just a string\n",  # a scalar at the root
+    ],
+)
+def test_read_config_rejects_a_non_mapping_root(tmp_path, monkeypatch, yaml_text):
+    """RF-12, RF-18: a root that isn't a mapping must raise ValueError
+    here too, not an AttributeError the first time a caller does
+    config.get(...)."""
+    _use_project_dir(monkeypatch, tmp_path)
+    (tmp_path / "config.yaml").write_text(yaml_text)
+
+    with pytest.raises(ValueError, match="mapping"):
+        read_config()
+
+
 # --- no logging anywhere in this module (RF-12) --------------------------
 
 

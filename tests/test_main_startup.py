@@ -126,6 +126,47 @@ def test_invalid_config_does_not_start_message_goes_to_stderr_and_creates_no_fil
     assert list(tmp_path.iterdir()) == []
 
 
+def test_empty_config_file_does_not_start_and_creates_no_other_files(
+    monkeypatch, tmp_path, capsys
+):
+    """RF-12, RF-18: an empty config.yaml must be rejected through the same
+    stderr/SystemExit channel as every other startup error, not an
+    AttributeError traceback the first time something calls config.get()."""
+    monkeypatch.setattr(config_reader, "project_dir", lambda: tmp_path)
+    (tmp_path / "config.yaml").write_text("")
+    before = set(tmp_path.iterdir())
+
+    with pytest.raises(SystemExit) as exc_info:
+        main.main()
+
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Configuration error:")
+    assert "empty" in captured.err
+    assert captured.out == ""
+    assert set(tmp_path.iterdir()) == before
+
+
+def test_config_file_with_a_list_root_does_not_start_and_creates_no_other_files(
+    monkeypatch, tmp_path, capsys
+):
+    """RF-12, RF-18: a config.yaml whose root isn't a mapping (a list
+    here) must be rejected the same way, not with an AttributeError."""
+    monkeypatch.setattr(config_reader, "project_dir", lambda: tmp_path)
+    (tmp_path / "config.yaml").write_text("- a\n- b\n")
+    before = set(tmp_path.iterdir())
+
+    with pytest.raises(SystemExit) as exc_info:
+        main.main()
+
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Configuration error:")
+    assert "mapping" in captured.err
+    assert captured.out == ""
+    assert set(tmp_path.iterdir()) == before
+
+
 def test_missing_firewalls_key_does_not_start_and_names_no_particular_file(
     monkeypatch, tmp_path, capsys
 ):
