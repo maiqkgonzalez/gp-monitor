@@ -25,9 +25,14 @@ body {
 }
 
 nav[aria-label="Views"] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1rem 1.5rem 0;
+    padding: 0.65rem 1.25rem;
 }
 
 nav[aria-label="Views"] a {
@@ -38,6 +43,25 @@ nav[aria-label="Views"] a {
 
 nav[aria-label="Views"] a[aria-current="page"] {
     color: var(--accent);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+#filters-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0.3rem 0.6rem;
+}
+
+.nav-status {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-muted);
 }
 
 main {
@@ -97,13 +121,6 @@ main {
     padding: 0.6rem 1rem;
     color: var(--warn);
     margin: 0 0 1rem 0;
-}
-
-#status-line {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.6rem 1rem;
 }
 
 #cards {

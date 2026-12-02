@@ -451,6 +451,32 @@ def test_index_has_a_refresh_button_and_a_chart_container(tmp_path, monkeypatch)
     assert 'id="status-line"' in text
 
 
+def test_status_line_lives_inside_the_navigation_bar(tmp_path, monkeypatch):
+    """RF-40, U-21: the status text moved into the nav bar's card, in its
+    own place at the end, instead of a standalone line in the body."""
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    nav_start = text.index("<nav")
+    nav_end = text.index("</nav>")
+    assert 'id="status-line"' in text[nav_start:nav_end]
+
+
+def test_status_line_is_absent_from_the_json_with_an_empty_selection(
+    tmp_path, monkeypatch
+):
+    """RF-26, decision 35: with no firewall selected, the status line has
+    nothing to say and is not part of the response at all."""
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(names=("fw-test",)), monkeypatch)
+
+    body = client.get("/api/dashboard?firewall=fw-does-not-exist").json()
+
+    assert "status_line" not in body
+
+
 def test_index_shows_loading_not_no_data(tmp_path, monkeypatch):
     """RF-24, decision 42: 'loading' and 'no data' are two distinct texts;
     before the first fetch the view never shows the 'no data' text."""

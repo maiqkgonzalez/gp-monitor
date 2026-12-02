@@ -42,6 +42,15 @@ def _css_variable(name: str) -> str:
     return match.group(1)
 
 
+def _css_rule_body(selector_pattern: str) -> str:
+    """The `{ ... }` body of the first rule whose selector matches
+    `selector_pattern`, a regex (already escaped by the caller where
+    needed)."""
+    match = re.search(selector_pattern + r"\s*\{([^}]*)\}", _css_text())
+    assert match, f"no CSS rule found for selector matching {selector_pattern!r}"
+    return match.group(1)
+
+
 def test_background_is_not_pure_black_and_is_darker_than_the_surface():
     bg = _css_variable("--bg")
     surface = _css_variable("--surface")
@@ -61,6 +70,24 @@ def test_no_rule_applies_a_box_shadow_with_a_blur_radius_over_2px():
         numbers = re.findall(r"(-?\d+(?:\.\d+)?)px", match.group(1))
         if len(numbers) >= 3:
             assert abs(float(numbers[2])) <= 2
+
+
+# --- navigation bar as a card (RF-40, U-21, decision 45) -----------------
+
+
+def test_nav_bar_shares_the_cards_background_and_border_variables():
+    nav_rule = _css_rule_body(r'nav\[aria-label="Views"\]')
+    assert "var(--surface)" in nav_rule
+    assert re.search(r"border\s*:\s*1px\s+solid\s+var\(--border\)", nav_rule)
+
+
+def test_nav_active_entry_declares_its_own_size_weight_and_spacing():
+    """Decision 45: the active entry's size, weight and spacing are
+    declared on its own rule, not inherited from the surrounding text."""
+    active_rule = _css_rule_body(r'nav\[aria-label="Views"\]\s+a\[aria-current="page"\]')
+    assert "font-size" in active_rule
+    assert "font-weight" in active_rule
+    assert "letter-spacing" in active_rule
 
 
 def test_font_family_uses_the_system_ui_stack():
