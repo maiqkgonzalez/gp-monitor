@@ -81,6 +81,33 @@ def test_dashboard_data_matches_seeded_history(tmp_path, monkeypatch):
     assert body["interval_minutes"] == 5
 
 
+def test_interval_minutes_in_the_json_tracks_the_configured_interval(
+    tmp_path, monkeypatch
+):
+    """Every other test in this file relies on _web_config's own default
+    of interval_minutes=5; this one uses a different value so the field
+    is shown to actually track the configured interval, not just echo
+    back a number that happens to match the default everywhere else."""
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(interval_minutes=20), monkeypatch)
+
+    body = client.get("/api/dashboard").json()
+
+    assert body["interval_minutes"] == 20
+
+
 def test_json_no_longer_carries_sessions_at_or_overdue(tmp_path, monkeypatch):
     """RF-23: the data route does not expose anything the view itself no
     longer shows (revision 6 drops the card's timestamp and the next

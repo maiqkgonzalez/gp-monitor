@@ -161,6 +161,8 @@ def build_cards(names: list, last_reading_rows, latest_connected_rows, max_rows)
                 }
             )
             continue
+        # The timestamp is only used to pick *which* reading's sessions to
+        # use (RF-12); since T11 it is never exposed on the card itself.
         _sessions_at, sessions = connected.get(name, (None, None))
         cards.append(
             {
