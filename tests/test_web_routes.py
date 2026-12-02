@@ -630,15 +630,30 @@ def test_index_shows_loading_not_no_data(tmp_path, monkeypatch):
     assert "no data" not in text.lower()
 
 
-def test_index_shows_utc_markers_next_to_date_controls_and_status_line(
+def test_index_shows_utc_markers_next_to_date_controls_and_the_chart_title(
     tmp_path, monkeypatch
 ):
+    """RF-35: since revision 6, only two places ever carry a time -- the
+    date controls and the chart's own axis -- and the chart's own marker
+    is a permanent heading, never inside #chart, so renderChart()'s own
+    clearing of that element (chartEl.textContent = "") can never erase
+    it. The dynamic half of this guarantee -- that it is still there
+    after a real fetch/render cycle, including the "no data" shape, not
+    just in the server's initial HTML -- is covered by
+    test_dashboard_js_chart_utc_marker.py, which actually runs
+    dashboard.js instead of only reading what the server serves before
+    any JavaScript executes."""
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)
 
     text = client.get("/").text
 
-    assert text.count("UTC") >= 3
+    assert "Start (UTC)" in text
+    assert "End (UTC)" in text
+
+    title_match = re.search(r"<h2[^>]*>Sessions over time \(UTC\)</h2>", text)
+    assert title_match, 'no "Sessions over time (UTC)" heading found'
+    assert title_match.end() < text.index('id="chart"')
 
 
 def test_index_has_no_reference_to_an_external_origin(tmp_path, monkeypatch):
