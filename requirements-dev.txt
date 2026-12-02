@@ -2,3 +2,4 @@
 # Install with: pip install -r requirements-dev.txt
 -r requirements.txt
 pytest>=8.4   # first series with Python 3.14 support
+httpx>=0.27   # needed by FastAPI's TestClient
