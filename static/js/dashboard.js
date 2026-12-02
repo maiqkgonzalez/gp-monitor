@@ -137,8 +137,8 @@
     }
 
     function renderChart(chart) {
-        chartEl.textContent = "";
         if (!chartInstance) {
+            chartEl.textContent = "";
             chartInstance = echarts.init(chartEl);
         }
         var color = accentColor();
