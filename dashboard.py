@@ -157,18 +157,16 @@ def build_cards(names: list, last_reading_rows, latest_connected_rows, max_rows)
                     "firewall": name,
                     "state": "no_data",
                     "sessions": None,
-                    "sessions_at": None,
                     "max_sessions": None,
                 }
             )
             continue
-        sessions_at, sessions = connected.get(name, (None, None))
+        _sessions_at, sessions = connected.get(name, (None, None))
         cards.append(
             {
                 "firewall": name,
                 "state": worst_status(states[name]),
                 "sessions": sessions,
-                "sessions_at": sessions_at,
                 "max_sessions": maxima.get(name),
             }
         )
@@ -178,7 +176,6 @@ def build_cards(names: list, last_reading_rows, latest_connected_rows, max_rows)
 class StatusLine(NamedTuple):
     text: str  # English (principle 6 of the constitution)
     has_data: bool
-    overdue: bool
 
 
 def _parse_utc(timestamp_text) -> Optional[datetime]:
@@ -192,44 +189,31 @@ def _parse_utc(timestamp_text) -> Optional[datetime]:
 
 
 def _human(delta: timedelta) -> str:
-    """A non-negative duration as '0m', '3m', '2h 5m' or '4d 3h': never
-    more than two units, and minutes are dropped once the duration spans
-    whole days."""
+    """A non-negative duration as '0 min', '3 min', '2 h 5 min' or
+    '4 d 3 h' (decision 49): never more than two units, and minutes are
+    dropped once the duration spans whole days."""
     total_minutes = int(delta.total_seconds() // 60)
     if total_minutes < 60:
-        return f"{total_minutes}m"
+        return f"{total_minutes} min"
     hours, minutes = divmod(total_minutes, 60)
     if hours < 24:
-        return f"{hours}h {minutes}m"
+        return f"{hours} h {minutes} min"
     days, hours = divmod(hours, 24)
-    return f"{days}d {hours}h"
+    return f"{days} d {hours} h"
 
 
-def status_line(now: datetime, latest_timestamp, interval_minutes: int) -> StatusLine:
-    """The "last read X ago · next in ~Y" line (RF-33, RF-34). `now` and
-    `interval_minutes` always arrive as parameters (principle 3); the
-    caller is the one that must pass the latest timestamp of records of
-    *any* status (RF-33), not only `connected` -- this function has no
-    notion of status at all. A mark in the future reads as "0m ago"
-    instead of a negative duration; a reading already overdue says so
-    instead of showing a negative time until the next one (RF-34)."""
+def status_line(now: datetime, latest_timestamp) -> StatusLine:
+    """The "last read: X ago" text (RF-33, RF-34): `now` always arrives as
+    a parameter (principle 3); the caller is the one that must pass the
+    latest timestamp of records of *any* status (RF-33), not only
+    `connected` -- this function has no notion of status at all. The
+    period of cycle no longer takes part in this text (U-24, decision
+    13), and neither does the next reading's ETA (U-24, decision 48). A
+    mark in the future reads as "0 min ago" instead of a negative
+    duration."""
     last = _parse_utc(latest_timestamp)
     if last is None:
-        return StatusLine("no readings yet", has_data=False, overdue=False)
+        return StatusLine("no readings yet", has_data=False)
 
     elapsed = max(now - last, timedelta(0))
-    remaining = (last + timedelta(minutes=interval_minutes)) - now
-    stamp = f"{latest_timestamp} UTC"
-
-    if remaining >= timedelta(0):
-        return StatusLine(
-            f"last read {_human(elapsed)} ago ({stamp}) · next in ~{_human(remaining)}",
-            True,
-            False,
-        )
-    return StatusLine(
-        f"last read {_human(elapsed)} ago ({stamp}) · "
-        f"next read overdue by {_human(-remaining)}",
-        True,
-        True,
-    )
+    return StatusLine(f"last read: {_human(elapsed)} ago", has_data=True)

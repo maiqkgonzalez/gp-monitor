@@ -33,7 +33,6 @@ def test_build_cards_firewall_with_no_rows_is_no_data():
             "firewall": "fw-test",
             "state": "no_data",
             "sessions": None,
-            "sessions_at": None,
             "max_sessions": None,
         }
     ]
@@ -47,7 +46,6 @@ def test_build_cards_firewall_with_rows_but_none_connected():
             "firewall": "fw-test",
             "state": "disconnected",
             "sessions": None,
-            "sessions_at": None,
             "max_sessions": None,
         }
     ]
@@ -62,18 +60,18 @@ def test_build_cards_zero_connected_sessions_is_not_absent():
     assert cards[0]["max_sessions"] == 0
 
 
-def test_build_cards_sessions_come_from_the_latest_connected_reading_with_its_mark():
+def test_build_cards_sessions_come_from_the_latest_connected_reading():
     """U-12/U-18: the last reading overall may not be the connected one;
-    the card's session count and its own timestamp always come from the
-    latest *connected* reading, even if a more recent disconnected one
-    exists."""
+    the card's session count always comes from the latest *connected*
+    reading, even if a more recent disconnected one exists. Its mark is
+    no longer part of the card at all (RF-12, U-25)."""
     last_reading_rows = [("fw-test", "2026-01-02 00:00:00", "disconnected")]
     latest_connected_rows = [("fw-test", "2026-01-01 00:00:00", 12)]
     max_rows = [("fw-test", 12)]
     cards = build_cards(["fw-test"], last_reading_rows, latest_connected_rows, max_rows)
     assert cards[0]["state"] == "disconnected"
     assert cards[0]["sessions"] == 12
-    assert cards[0]["sessions_at"] == "2026-01-01 00:00:00"
+    assert "sessions_at" not in cards[0]
 
 
 def test_build_cards_max_is_the_max_of_per_reading_sums_not_of_any_row():

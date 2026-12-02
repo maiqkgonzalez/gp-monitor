@@ -72,13 +72,40 @@ def test_dashboard_data_matches_seeded_history(tmp_path, monkeypatch):
             "firewall": "fw-test",
             "state": "connected",
             "sessions": 5,
-            "sessions_at": "2026-01-01 00:00:00",
             "max_sessions": 5,
         }
     ]
     assert body["status_line"]["has_data"] is True
     assert body["chart"]["buckets"] == ["2026-01-01 00:00"]
     assert body["interval_minutes"] == 5
+
+
+def test_json_no_longer_carries_sessions_at_or_overdue(tmp_path, monkeypatch):
+    """RF-23: the data route does not expose anything the view itself no
+    longer shows (revision 6 drops the card's timestamp and the next
+    reading's overdue flag)."""
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get("/api/dashboard")
+    body = response.json()
+
+    assert "sessions_at" not in body["cards"][0]
+    assert "overdue" not in body["status_line"]
+    assert "sessions_at" not in response.text
+    assert "overdue" not in response.text
 
 
 def test_json_never_leaks_paths_hosts_or_config_fields(tmp_path, monkeypatch):
@@ -190,7 +217,6 @@ def test_missing_history_file_is_no_data_and_is_not_created(tmp_path, monkeypatc
             "firewall": "fw-test",
             "state": "no_data",
             "sessions": None,
-            "sessions_at": None,
             "max_sessions": None,
         }
     ]

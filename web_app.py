@@ -25,7 +25,7 @@ def _no_data_payload(names: list, now, interval: int) -> dict:
     normal fetch, with every card "no_data" and an empty chart, so the
     view renders instead of treating it as a failure of RF-24."""
     cards = dashboard.build_cards(names, [], [], [])
-    line = dashboard.status_line(now, None, interval)
+    line = dashboard.status_line(now, None)
     chart = dashboard.firewall_series([], interval, names)
     return {
         "ok": True,
@@ -92,9 +92,7 @@ def create_app(web_config) -> FastAPI:
                 db_reader.get_latest_connected_per_firewall(names),
                 db_reader.get_max_sum_per_firewall(names),
             )
-            line = dashboard.status_line(
-                now, db_reader.get_latest_timestamp(names), interval
-            )
+            line = dashboard.status_line(now, db_reader.get_latest_timestamp(names))
         except sqlite3.Error as e:  # RF-24: no traceback, no query text
             return JSONResponse(
                 status_code=503, content={"ok": False, "error_type": type(e).__name__}
