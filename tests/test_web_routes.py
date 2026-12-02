@@ -1,0 +1,342 @@
+import sqlite3
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+import config_reader
+import database
+import db_reader
+import web_app
+from config_reader import IntervalSetting, WebConfig
+
+FIXED_NOW = datetime(2026, 1, 1, 0, 3, 0, tzinfo=timezone.utc)
+
+
+def _get_firewalls_must_not_be_called(config):
+    raise AssertionError("get_firewalls must never be called from the web process")
+
+
+def _web_config(names=("fw-test",), interval_minutes=5):
+    return WebConfig(
+        host="127.0.0.1",
+        port=8501,
+        firewall_names=list(names),
+        interval=IntervalSetting(interval_minutes, None),
+    )
+
+
+def _seed(tmp_path, monkeypatch, records):
+    db_path = tmp_path / "test.db"
+    monkeypatch.setattr(database, "DB_PATH", str(db_path))
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(db_path))
+    database.create_table()
+    database.insert_batch_records(records)
+    return db_path
+
+
+def _client(web_config, monkeypatch, now=FIXED_NOW):
+    monkeypatch.setattr(
+        config_reader, "get_firewalls", _get_firewalls_must_not_be_called
+    )
+    monkeypatch.setattr(web_app.clock, "utc_now", lambda: now)
+    return TestClient(web_app.create_app(web_config))
+
+
+# --- the JSON matches a seeded history (RF-21, RF-23, RF-33) --------------
+
+
+def test_dashboard_data_matches_seeded_history(tmp_path, monkeypatch):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get("/api/dashboard")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["cards"] == [
+        {
+            "firewall": "fw-test",
+            "state": "connected",
+            "sessions": 5,
+            "sessions_at": "2026-01-01 00:00:00",
+            "max_sessions": 5,
+        }
+    ]
+    assert body["status_line"]["has_data"] is True
+    assert body["chart"]["buckets"] == ["2026-01-01 00:00"]
+    assert body["interval_minutes"] == 5
+
+
+def test_json_never_leaks_paths_hosts_or_config_fields(tmp_path, monkeypatch):
+    db_path = _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get("/api/dashboard")
+
+    text = response.text
+    for forbidden in (str(db_path), "api_key_env", "verify", "web_host", "host"):
+        assert forbidden not in text
+
+
+# --- cards and the status line never depend on the range (U-18) ----------
+
+
+def test_cards_and_status_line_do_not_change_with_the_range(tmp_path, monkeypatch):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    last_day = client.get("/api/dashboard?range=last_day").json()
+    last_30 = client.get("/api/dashboard?range=last_30_days").json()
+
+    assert last_day["cards"] == last_30["cards"]
+    assert last_day["status_line"] == last_30["status_line"]
+
+
+def test_an_inverted_custom_range_keeps_cards_and_status_line(tmp_path, monkeypatch):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    normal = client.get("/api/dashboard?range=last_day").json()
+    inverted = client.get(
+        "/api/dashboard?range=custom&start=2026-01-05&end=2026-01-01"
+    ).json()
+
+    assert inverted["ok"] is True
+    assert inverted["chart"] is None
+    assert "range_error" in inverted
+    assert inverted["cards"] == normal["cards"]
+    assert inverted["status_line"] == normal["status_line"]
+
+
+# --- empty selection (RF-26) ------------------------------------------------
+
+
+def test_empty_selection_returns_selection_empty(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(names=("fw-test",)), monkeypatch)
+
+    response = client.get("/api/dashboard?firewall=fw-does-not-exist")
+
+    assert response.json() == {"ok": True, "selection_empty": True}
+
+
+# --- "no data": missing file or valid store without the table (RF-39) ----
+
+
+def test_missing_history_file_is_no_data_and_is_not_created(tmp_path, monkeypatch):
+    monkeypatch.setattr(config_reader, "get_firewalls", _get_firewalls_must_not_be_called)
+    monkeypatch.setattr(web_app.clock, "utc_now", lambda: FIXED_NOW)
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(tmp_path / "missing.db"))
+    client = TestClient(web_app.create_app(_web_config()))
+
+    response = client.get("/api/dashboard")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["no_data"] is True
+    assert body["cards"] == [
+        {
+            "firewall": "fw-test",
+            "state": "no_data",
+            "sessions": None,
+            "sessions_at": None,
+            "max_sessions": None,
+        }
+    ]
+    assert not (tmp_path / "missing.db").exists()
+
+
+def test_store_without_the_records_table_is_no_data_and_is_not_altered(
+    tmp_path, monkeypatch
+):
+    db_path = tmp_path / "empty.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE something_else (id INTEGER)")
+    monkeypatch.setattr(config_reader, "get_firewalls", _get_firewalls_must_not_be_called)
+    monkeypatch.setattr(web_app.clock, "utc_now", lambda: FIXED_NOW)
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(db_path))
+    client = TestClient(web_app.create_app(_web_config()))
+
+    response = client.get("/api/dashboard")
+
+    body = response.json()
+    assert body["ok"] is True
+    assert body["no_data"] is True
+    with sqlite3.connect(db_path) as conn:
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+    assert tables == [("something_else",)]
+
+
+# --- a corrupted file is a query failure, not "no data" (RF-24, RF-39) ---
+
+
+def test_corrupted_file_returns_503_without_a_traceback(tmp_path, monkeypatch):
+    db_path = tmp_path / "corrupted.db"
+    db_path.write_text("not a sqlite file at all")
+    monkeypatch.setattr(config_reader, "get_firewalls", _get_firewalls_must_not_be_called)
+    monkeypatch.setattr(web_app.clock, "utc_now", lambda: FIXED_NOW)
+    monkeypatch.setattr(db_reader, "_DB_PATH", str(db_path))
+    client = TestClient(web_app.create_app(_web_config()))
+
+    response = client.get("/api/dashboard")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body == {"ok": False, "error_type": "DatabaseError"}
+    assert "Traceback" not in response.text
+    assert "not a database" not in response.text
+
+
+# --- an unknown range is 400 (RF-26) ---------------------------------------
+
+
+def test_unknown_range_returns_400(tmp_path, monkeypatch):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get("/api/dashboard?range=last_year")
+
+    assert response.status_code == 400
+    assert response.json() == {"ok": False, "error": "unknown_range"}
+
+
+# --- no CORS headers, ever (RF-22) ------------------------------------------
+
+
+def test_no_cors_headers_even_with_a_foreign_origin(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get(
+        "/api/dashboard", headers={"Origin": "http://evil.example"}
+    )
+
+    for header in response.headers:
+        assert not header.lower().startswith("access-control-")
+
+
+# --- a fresh instant per fetch (decision 36, RF-28, RF-33) -----------------
+
+
+def test_two_fetches_with_different_instants_shift_the_window_and_the_elapsed(
+    tmp_path, monkeypatch
+):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    monkeypatch.setattr(config_reader, "get_firewalls", _get_firewalls_must_not_be_called)
+    instants = iter(
+        [
+            datetime(2026, 1, 1, 0, 3, 0, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, 0, 30, 0, tzinfo=timezone.utc),
+        ]
+    )
+    monkeypatch.setattr(web_app.clock, "utc_now", lambda: next(instants))
+    client = TestClient(web_app.create_app(_web_config()))
+
+    first = client.get("/api/dashboard?range=last_day").json()
+    second = client.get("/api/dashboard?range=last_day").json()
+
+    assert first["range"] != second["range"]
+    assert first["status_line"]["text"] != second["status_line"]["text"]
+
+
+# --- get_firewalls is never invoked from any of these paths (RF-2) -------
+
+
+def test_get_firewalls_is_never_invoked(tmp_path, monkeypatch):
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    client.get("/api/dashboard")
+    client.get("/api/dashboard?firewall=fw-does-not-exist")
+    client.get("/api/dashboard?range=unknown")
+    client.get("/static/vendor/VENDOR.md")
+    # Reaching here without AssertionError means get_firewalls was never called.
