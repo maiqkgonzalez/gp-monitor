@@ -112,7 +112,9 @@ def _point_db_reader_and_database_at(tmp_path, monkeypatch):
     return db_path
 
 
-def test_get_max_users_per_firewall_ignores_error_and_disconnected(tmp_path, monkeypatch):
+def test_get_max_sum_per_firewall_ignores_error_and_disconnected_and_sums_gateways(
+    tmp_path, monkeypatch
+):
     _point_db_reader_and_database_at(tmp_path, monkeypatch)
 
     database.insert_batch_records(_records())
@@ -127,10 +129,30 @@ def test_get_max_users_per_firewall_ignores_error_and_disconnected(tmp_path, mon
             }
         ]
     )
+    # Two gateways in the same reading (U-17): their sum (45) is the real
+    # maximum, higher than any individual row (25).
+    database.insert_batch_records(
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-a",
+                "users": 25,
+                "timestamp": "2026-01-01 00:20:00",
+                "status": "connected",
+            },
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-b",
+                "users": 20,
+                "timestamp": "2026-01-01 00:20:00",
+                "status": "connected",
+            },
+        ]
+    )
 
-    result = db_reader.get_max_users_per_firewall(["fw-test"])
+    result = db_reader.get_max_sum_per_firewall(["fw-test"])
 
-    assert result == [("fw-test", 9)]
+    assert result == [("fw-test", 45)]
 
 
 def test_get_users_overtime_ignores_error_and_disconnected(tmp_path, monkeypatch):
@@ -306,7 +328,7 @@ def test_api_key_is_never_persisted_or_logged(tmp_path, monkeypatch, caplog):
 
     with caplog.at_level(logging.DEBUG):
         database.insert_batch_records(_records())
-        db_reader.get_max_users_per_firewall(["fw-test"])
+        db_reader.get_max_sum_per_firewall(["fw-test"])
 
     assert secret.encode() not in db_path.read_bytes()
     assert secret not in caplog.text
