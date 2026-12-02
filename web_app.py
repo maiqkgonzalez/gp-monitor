@@ -9,9 +9,10 @@ from typing import List, Optional
 
 import uvicorn
 import yaml
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 import clock
 import config_reader
@@ -48,6 +49,20 @@ def create_app(web_config) -> FastAPI:
         StaticFiles(directory=str(config_reader.project_dir() / "static")),
         name="static",
     )
+    templates = Jinja2Templates(
+        directory=str(config_reader.project_dir() / "templates")
+    )
+
+    @app.get("/")
+    def index(request: Request):
+        """The Dashboard view, rendered inside the persistent navigation
+        shell (RF-40), with every part in the 'loading' state until the
+        page's own JavaScript makes its first fetch (RF-24)."""
+        return templates.TemplateResponse(
+            request,
+            "dashboard.html",
+            {"firewall_names": web_config.firewall_names},
+        )
 
     @app.get("/api/dashboard")
     def dashboard_data(

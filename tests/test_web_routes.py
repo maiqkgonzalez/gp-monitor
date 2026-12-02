@@ -339,4 +339,91 @@ def test_get_firewalls_is_never_invoked(tmp_path, monkeypatch):
     client.get("/api/dashboard?firewall=fw-does-not-exist")
     client.get("/api/dashboard?range=unknown")
     client.get("/static/vendor/VENDOR.md")
+    client.get("/")
     # Reaching here without AssertionError means get_firewalls was never called.
+
+
+# --- GET /: the shell, the view and the "loading" state (RF-9, RF-11, --
+# --- RF-24, RF-25, RF-27, RF-35, RF-40) ------------------------------------
+
+
+def test_index_serves_html_with_navigation_and_the_active_marker(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert '<nav aria-label="Views">' in response.text
+    assert 'aria-current="page"' in response.text
+    assert "Dashboard" in response.text
+
+
+def test_index_content_is_rendered_inside_the_base_layout(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert text.index("<nav") < text.index('id="cards"')
+
+
+def test_index_has_a_firewall_filter_selected_by_default_and_a_range_selector(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(names=("fw-a", "fw-b")), monkeypatch)
+
+    text = client.get("/").text
+
+    assert 'name="firewall"' in text
+    assert 'value="fw-a"' in text and 'value="fw-b"' in text
+    assert text.count("checked") >= 2  # both selected by default (RF-25)
+    assert 'name="range"' in text
+    for value in ("last_day", "last_7_days", "last_30_days", "custom"):
+        assert f'value="{value}"' in text
+
+
+def test_index_has_a_refresh_button_and_a_chart_container(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert 'id="refresh-button"' in text
+    assert 'id="chart"' in text
+    assert 'id="status-line"' in text
+
+
+def test_index_shows_loading_not_no_data(tmp_path, monkeypatch):
+    """RF-24, decision 42: 'loading' and 'no data' are two distinct texts;
+    before the first fetch the view never shows the 'no data' text."""
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert "Loading" in text
+    assert "no data" not in text.lower()
+
+
+def test_index_shows_utc_markers_next_to_date_controls_and_status_line(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert text.count("UTC") >= 3
+
+
+def test_index_has_no_reference_to_an_external_origin(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert "http://" not in text
+    assert "https://" not in text
