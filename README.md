@@ -11,9 +11,11 @@ A lightweight monitoring tool for **Palo Alto Networks GlobalProtect** firewalls
 - Polls one or more GlobalProtect firewalls simultaneously via their REST API
 - Supports filtering by specific gateway(s) or monitoring all gateways at once
 - Persists historical data in a local SQLite database (no external DB required)
-- A self-contained web dashboard (FastAPI + a vendored ECharts) with per-firewall cards, a
-  time-series chart and a date-range filter — it never loads any API key, so it can run on a
-  machine that has none of the `.env` secrets
+- A self-contained web dashboard (FastAPI + a vendored ECharts): a collapsible filters panel
+  (firewall selection with a `Select all` checkbox, plus the date range) opened with a ☰ button
+  in the nav bar, per-firewall cards (`X sessions`, no timestamp) and a time-series chart. The
+  navigation bar itself shows how long ago the last reading was (`last read: X ago`). It never
+  loads any API key, so it can run on a machine that has none of the `.env` secrets
 - Configurable polling interval (in minutes)
 - Rotating log file for monitoring service activity (`gp_monitor.log`, 2 MB × 5 backups)
 - Handles firewalls with self-signed SSL certificates
