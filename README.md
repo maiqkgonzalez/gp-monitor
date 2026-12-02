@@ -273,6 +273,10 @@ reading, not an average: both the current figure and the all-time maximum on its
 are sums, and the maximum is the largest of those per-reading sums — not the largest value of any
 single row.
 
+The dashboard's firewall cards (current figure and all-time maximum) and the "last read: X ago"
+text in the navigation bar always reflect the **whole** history, never just the selected date
+range. The date range (preset or custom) only ever changes what the time-series chart plots.
+
 ---
 
 ## Tech Stack

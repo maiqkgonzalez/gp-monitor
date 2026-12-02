@@ -116,3 +116,7 @@ interval: "10"                   # Polling interval in minutes
 # page refreshes itself automatically, in addition to how often the monitor process polls. A
 # firewall with more than one gateway shows the sum of its gateways' sessions, both as the
 # current figure and as the all-time maximum, not an average and not a single gateway's value.
+# The firewall cards (current figure and all-time maximum) and the "last read: X ago" text in
+# the navigation bar are never limited to the selected date range: they always reflect the
+# whole history, regardless of which preset or custom range is picked. The selected date range
+# only ever changes which part of the history the chart itself plots.
