@@ -11,7 +11,9 @@ A lightweight monitoring tool for **Palo Alto Networks GlobalProtect** firewalls
 - Polls one or more GlobalProtect firewalls simultaneously via their REST API
 - Supports filtering by specific gateway(s) or monitoring all gateways at once
 - Persists historical data in a local SQLite database (no external DB required)
-- Interactive Streamlit dashboard with time-series charts and per-firewall/gateway filters
+- A self-contained web dashboard (FastAPI + a vendored ECharts) with per-firewall cards, a
+  time-series chart and a date-range filter — it never loads any API key, so it can run on a
+  machine that has none of the `.env` secrets
 - Configurable polling interval (in minutes)
 - Rotating log file for monitoring service activity (`gp_monitor.log`, 2 MB × 5 backups)
 - Handles firewalls with self-signed SSL certificates
@@ -47,7 +49,7 @@ cp .env.example .env                 # fill in real API keys
 chmod 600 config.yaml .env
 ```
 
-> The SQLite database (`users_gp.db`) is created automatically on the first run of `main.py` — no manual setup needed.
+> The SQLite database (`users_gp.db`) is created automatically on the first run of `main.py` — no manual setup needed. The web dashboard (`web_app.py`) only ever reads it: it never creates the file, and it needs no `.env` at all.
 
 ---
 
@@ -195,15 +197,20 @@ Activity is also logged to `gp_monitor.log` in the project directory (rotating, 
 
 ### Dashboard (on-demand)
 
-The Streamlit dashboard is meant to be launched manually whenever you want to visualize the collected data — there is no need to keep it running continuously.
+The web dashboard is meant to be launched manually whenever you want to visualize the collected data — there is no need to keep it running continuously, and it never writes to the history or purges anything.
 
 ```bash
 cd /path/to/gp-monitor
 source .venv/bin/activate
-streamlit run app.py
+python web_app.py
 ```
 
-The dashboard opens automatically in your browser at `http://localhost:8501`.
+Open `http://127.0.0.1:8501` in your browser (the default `web_host`/`web_port`; see
+`config.yaml.example` to change them). Unlike the previous Streamlit-based dashboard, this
+process **does not need `.env` or any API key at all**: it only reads the SQLite history, the
+configured firewall names and the polling interval, so it can run on a machine that has none of
+the monitor's secrets. Setting `web_host` to an address reachable from the network is always an
+explicit choice — there is no authentication or encryption in front of it.
 
 ---
 
@@ -212,12 +219,15 @@ The dashboard opens automatically in your browser at `http://localhost:8501`.
 ```
 gp-monitor/
 ├── main.py              # Entry point — monitoring loop
-├── app.py               # Streamlit dashboard
-├── config_reader.py     # Parses config.yaml + resolves secrets from .env
+├── web_app.py           # Entry point — web dashboard (FastAPI), no secrets loaded
+├── dashboard.py         # Pure presentation logic for the dashboard (no I/O)
+├── config_reader.py     # Parses config.yaml + resolves secrets from .env (monitor only)
 ├── api_connector.py     # HTTPS requests to firewall API
 ├── data_processor.py    # XML parsing and record building
 ├── database.py          # SQLite init + writes (CREATE TABLE/INDEX IF NOT EXISTS + INSERT)
-├── db_reader.py         # SQLite reads (SELECT) for the dashboard
+├── db_reader.py         # SQLite reads (SELECT), read-only connection, no secrets
+├── templates/           # Jinja2 templates for the dashboard
+├── static/              # CSS, JS and the vendored ECharts library (see static/vendor/VENDOR.md)
 ├── config.yaml          # Non-sensitive config, references secrets (gitignored)
 ├── config.yaml.example  # Template without secrets (committed)
 ├── .env                 # Real API keys (gitignored, chmod 600)
@@ -238,9 +248,11 @@ main.py
   └── data_processor.py  → counts <entry> tags per gateway in the XML
   └── database.py        → init (CREATE TABLE/INDEX IF NOT EXISTS) + INSERT (timestamp, users, firewall, gateway, status)
 
-app.py (Streamlit)
-  └── db_reader.py       → SELECT with date/firewall/gateway filters
-  └── Altair charts + Pandas DataFrames rendered in browser
+web_app.py (FastAPI, no secrets)
+  └── config_reader.py   → reads only db_path, firewall names, interval, web_host/web_port
+  └── db_reader.py       → read-only SELECTs (cards, chart series, status line)
+  └── dashboard.py       → pure aggregation (sums gateways per reading, buckets, status text)
+  └── templates/ + static/ → renders the page; its own JavaScript fetches /api/dashboard
 ```
 
 ### Database schema (`records` table)
@@ -248,11 +260,16 @@ app.py (Streamlit)
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | INTEGER | Primary key, autoincrement |
-| `timestamp` | TEXT | `YYYY-MM-DD HH:MM:SS` |
-| `users` | INTEGER | Connected user count |
+| `timestamp` | TEXT | `YYYY-MM-DD HH:MM:SS`, UTC since the retention/UTC change; older rows are local time, unmarked |
+| `users` | INTEGER | Connected session count |
 | `firewall` | TEXT | Firewall name from config |
 | `gateway` | TEXT | Gateway name (nullable) |
-| `status` | TEXT | `"connected"` or `"disconnected"` |
+| `status` | TEXT | `"connected"`, `"disconnected"` or `"error"` |
+
+A firewall with more than one gateway is shown as the **sum** of its gateways for a given
+reading, not an average: both the current figure and the all-time maximum on its dashboard card
+are sums, and the maximum is the largest of those per-reading sums — not the largest value of any
+single row.
 
 ---
 
@@ -261,9 +278,9 @@ app.py (Streamlit)
 | Component | Technology |
 |-----------|-----------|
 | Language | Python 3.14 (Linux, see `.python-version`) |
-| Dashboard | [Streamlit](https://streamlit.io/) |
-| Charts | [Altair](https://altair-viz.github.io/) |
-| Data | Pandas, SQLite |
+| Dashboard | [FastAPI](https://fastapi.tiangolo.com/) + [Jinja2](https://jinja.palletsprojects.com/), served by [uvicorn](https://www.uvicorn.org/) |
+| Charts | [Apache ECharts](https://echarts.apache.org/) (vendored, no CDN — see `static/vendor/VENDOR.md`) |
+| Data | SQLite |
 | HTTP | Requests |
 | Config | PyYAML + python-dotenv |
 

@@ -343,6 +343,35 @@ def test_get_firewalls_is_never_invoked(tmp_path, monkeypatch):
     # Reaching here without AssertionError means get_firewalls was never called.
 
 
+def test_testkey_never_appears_in_html_json_or_the_history(tmp_path, monkeypatch):
+    """Cross-cutting check used since spec 001: a fake secret must never
+    leak into the rendered HTML, the JSON response or the history file
+    itself."""
+    secret = "TESTKEY123"
+    monkeypatch.setenv("GP_WEB_SMOKE_KEY", secret)
+    db_path = _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    html = client.get("/").text
+    api_body = client.get("/api/dashboard").text
+
+    assert secret not in html
+    assert secret not in api_body
+    assert secret.encode() not in db_path.read_bytes()
+
+
 # --- GET /: the shell, the view and the "loading" state (RF-9, RF-11, --
 # --- RF-24, RF-25, RF-27, RF-35, RF-40) ------------------------------------
 
