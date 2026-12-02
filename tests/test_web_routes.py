@@ -577,6 +577,47 @@ def test_status_line_is_absent_from_the_json_with_an_empty_selection(
     assert "status_line" not in body
 
 
+# --- the firewall card's section title and figure (RF-9, RF-11, RF-12) ---
+
+
+def test_cards_title_is_served_before_the_grid(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    title_match = re.search(r'<h2[^>]*id="cards-title"[^>]*>Firewall status</h2>', text)
+    assert title_match, 'no <h2 id="cards-title">Firewall status</h2> found'
+    assert title_match.start() < text.index('id="cards"')
+
+
+def test_no_card_field_contains_a_timestamp_string(tmp_path, monkeypatch):
+    """RF-12, U-25: the card dropped its timestamp for good -- not just
+    the sessions_at key (already covered elsewhere), but any value that
+    looks like one, in any field of any card."""
+    _seed(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "firewall": "fw-test",
+                "gateway": "gw-test",
+                "users": 5,
+                "timestamp": "2026-01-01 00:00:00",
+                "status": "connected",
+            }
+        ],
+    )
+    client = _client(_web_config(), monkeypatch)
+
+    body = client.get("/api/dashboard").json()
+
+    timestamp_pattern = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}")
+    for card in body["cards"]:
+        for value in card.values():
+            assert not timestamp_pattern.search(str(value))
+
+
 def test_index_shows_loading_not_no_data(tmp_path, monkeypatch):
     """RF-24, decision 42: 'loading' and 'no data' are two distinct texts;
     before the first fetch the view never shows the 'no data' text."""

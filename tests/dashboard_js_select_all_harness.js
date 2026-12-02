@@ -131,7 +131,7 @@ function buildDocument() {
         return box;
     });
 
-    for (const id of ["range-select", "range-start", "range-end", "refresh-button", "status-line", "cards", "chart"]) {
+    for (const id of ["range-select", "range-start", "range-end", "refresh-button", "status-line", "cards-title", "cards", "chart"]) {
         const el = new El("div");
         el.id = id;
         html.appendChild(el);

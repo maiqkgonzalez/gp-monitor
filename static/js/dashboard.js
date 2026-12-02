@@ -4,6 +4,7 @@
 (function () {
     "use strict";
 
+    var cardsTitleEl = document.getElementById("cards-title");
     var cardsEl = document.getElementById("cards");
     var statusLineEl = document.getElementById("status-line");
     var chartEl = document.getElementById("chart");
@@ -104,6 +105,7 @@
 
     function showSelectionWarning() {
         statusLineEl.textContent = "Select at least one firewall to see data.";
+        cardsTitleEl.hidden = true; // RF-9: no title, no grid, without a selection
         cardsEl.innerHTML = "";
         disposeChart();
         chartEl.textContent = "Select at least one firewall to see data.";
@@ -122,6 +124,7 @@
     }
 
     function renderCards(cards) {
+        cardsTitleEl.hidden = false;
         cardsEl.innerHTML = "";
         cards.forEach(function (card) {
             var el = document.createElement("div");
@@ -151,10 +154,7 @@
             sessions.textContent =
                 card.sessions === null
                     ? "No sessions recorded"
-                    : card.sessions +
-                      " sessions (" +
-                      card.sessions_at +
-                      " UTC)";
+                    : card.sessions + " sessions"; // RF-12, U-25: no timestamp
             el.appendChild(sessions);
 
             var maxSessions = document.createElement("div");

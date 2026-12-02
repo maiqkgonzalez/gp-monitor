@@ -90,6 +90,24 @@ def test_nav_active_entry_declares_its_own_size_weight_and_spacing():
     assert "letter-spacing" in active_rule
 
 
+# --- the card's status text (RF-11, decision 44) --------------------------
+
+
+def _rem_font_size(rule_body: str) -> float:
+    match = re.search(r"font-size\s*:\s*([\d.]+)rem", rule_body)
+    assert match, f"no rem font-size found in rule: {rule_body!r}"
+    return float(match.group(1))
+
+
+def test_card_status_text_declares_italic_normal_weight_and_a_smaller_size():
+    status_text_rule = _css_rule_body(r"\.status-text")
+    body_rule = _css_rule_body(r"\.sessions,\s*\n\s*\.max-sessions")
+
+    assert re.search(r"font-style\s*:\s*italic", status_text_rule)
+    assert re.search(r"font-weight\s*:\s*normal", status_text_rule)
+    assert _rem_font_size(status_text_rule) < _rem_font_size(body_rule)
+
+
 def test_font_family_uses_the_system_ui_stack():
     assert "system-ui" in _css_text()
 
@@ -169,6 +187,15 @@ def test_render_function_updates_cards_and_the_status_line():
     body = _extract_function_body(_js_text(), "render")
     assert "renderCards(" in body
     assert "renderStatusLine(" in body
+
+
+def test_render_cards_paints_x_sessions_without_a_timestamp():
+    """RF-12, U-25: the card shows 'X sessions' and nothing else next to
+    it -- no sessions_at and no leftover reference to one."""
+    body = _extract_function_body(_js_text(), "renderCards")
+    assert '" sessions"' in body
+    assert "sessions_at" not in body
+    assert "UTC" not in body
 
 
 def test_refresh_button_click_is_wired_to_fetch_dashboard():

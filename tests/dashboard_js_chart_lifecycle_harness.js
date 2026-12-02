@@ -203,6 +203,10 @@ function buildDocument() {
     statusLine.id = "status-line";
     documentElement.appendChild(statusLine);
 
+    const cardsTitle = new El("h2");
+    cardsTitle.id = "cards-title";
+    documentElement.appendChild(cardsTitle);
+
     const cards = new El("div");
     cards.id = "cards";
     documentElement.appendChild(cards);
