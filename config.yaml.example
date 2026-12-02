@@ -1,5 +1,9 @@
 firewalls:
-  - name: fw-datacenter-01       # Friendly name (used in the dashboard)
+  - name: fw-datacenter-01       # Friendly name (used in the dashboard). Must be a non-empty
+                                  # string and different from every other firewall's name: the
+                                  # web process will not start otherwise (it is the only field
+                                  # it uses to match a firewall to its history), even though the
+                                  # monitor process does not check this and starts regardless.
     host: 192.168.1.1            # Firewall IP or hostname
     api_key_env: FW_DATACENTER_01_API_KEY  # Name of the env var in .env holding the API key
     # gateway:                   # Omit or set null to monitor all gateways
@@ -78,3 +82,41 @@ interval: "10"                   # Polling interval in minutes
 # GP_MONITOR_CONFIG, a relative path in `verify` resolves against the current working
 # directory, not the tool's own directory. This is deliberate (spec 002 is not revisited by
 # this change) but easy to miss, so always write `verify` as an absolute path.
+
+# web_host:                        # Optional. The address the web process (web_app.py) listens
+                                  # on. It never loads any API key, so it is safe to run on a
+                                  # machine that has none of the .env secrets.
+                                  #   - omitted, or null: defaults to "127.0.0.1" (loopback
+                                  #     only, not reachable from the network).
+                                  #   - any other non-empty string is used as-is, with no
+                                  #     validation beyond that: setting it to an address
+                                  #     reachable from the network (e.g. "0.0.0.0") is always an
+                                  #     explicit choice, never the default, and it exposes the
+                                  #     history with no authentication and no encryption to
+                                  #     whoever can reach that address.
+                                  # Anything else (a number, a boolean, a list, an empty string)
+                                  # is rejected at startup.
+
+# web_port:                        # Optional. The port the web process listens on.
+                                  #   - omitted, or null: defaults to 8501, the same port the
+                                  #     old Streamlit dashboard used.
+                                  #   - an integer, or a digits-only string (leading zeros are
+                                  #     fine, e.g. "08501"), between 1 and 65535.
+                                  # Anything else (0, negative, a decimal, a boolean, a list, or
+                                  # a non-numeric string) is rejected at startup, and so is a
+                                  # port already in use or that needs privileges this process
+                                  # does not have.
+
+# The web process (web_app.py) reads only four things from this file: db_path, each
+# firewall's name, interval and web_host/web_port. It never resolves api_key_env, never reads
+# .env, and ignores retention_days, log_path and verify entirely -- an invalid value in any of
+# those three stops the monitor process but never the web process. It shows every timestamp in
+# UTC, with the marker visible next to each one, and never converts it to any other zone.
+# `interval` also decides how the dashboard's chart groups points into blocks and how often the
+# page refreshes itself automatically, in addition to how often the monitor process polls. A
+# firewall with more than one gateway shows the sum of its gateways' sessions, both as the
+# current figure and as the all-time maximum, not an average and not a single gateway's value.
+# The firewall cards (current figure and all-time maximum) and the "last read: X ago" text in
+# the navigation bar are never limited to the selected date range: they always reflect the
+# whole history, regardless of which preset or custom range is picked. The selected date range
+# only ever changes which part of the history the chart itself plots.

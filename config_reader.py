@@ -332,3 +332,105 @@ def validate_startup_config(config: dict) -> StartupConfig:
         interval=resolve_interval(config),
         firewalls=get_firewalls(config),
     )
+
+
+DEFAULT_WEB_HOST = "127.0.0.1"
+DEFAULT_WEB_PORT = 8501
+
+
+class WebConfig(NamedTuple):
+    host: str
+    port: int
+    firewall_names: List[str]
+    interval: IntervalSetting
+
+
+def firewall_names(config: dict) -> List[str]:
+    """The web process's own minimal validation of the firewall list, with
+    no secrets involved (RF-2, RF-5, RF-25): it only ever looks at `name`,
+    never at `host`, `api_key_env` or `verify`. Raises ValueError naming the
+    offending entry and value for a list that is absent, not a list, empty,
+    has an entry that is not a mapping, has a `name` that is missing or is
+    not a non-empty string, or has a name repeated by an earlier entry
+    (U-20, decision 39). Returns the names in file order (decision 21 of
+    the plan). Never logs."""
+    firewalls = config.get("firewalls")
+    if not isinstance(firewalls, list) or len(firewalls) == 0:
+        raise ValueError(f"'firewalls' must be a non-empty list, got {firewalls!r}")
+
+    names: List[str] = []
+    for index, firewall in enumerate(firewalls):
+        if not isinstance(firewall, dict):
+            raise ValueError(
+                f"firewall #{index + 1} must be a mapping, got {type(firewall).__name__}"
+            )
+        name = firewall.get("name")
+        if not isinstance(name, str) or name.strip() == "":
+            raise ValueError(
+                f"firewall #{index + 1}: 'name' must be a non-empty string, got {name!r}"
+            )
+        if name in names:
+            raise ValueError(
+                f"duplicate firewall name '{name}': names must be unique"
+            )
+        names.append(name)
+    return names
+
+
+def resolve_web_host(config: dict) -> str:
+    """Validates and resolves the optional `web_host` field (RF-8). None
+    means the field is absent or null: the web process listens only on
+    127.0.0.1 unless a non-empty string says otherwise. Never logs."""
+    value = config.get("web_host")
+    if value is None:
+        return DEFAULT_WEB_HOST
+    if not isinstance(value, str) or value.strip() == "":
+        raise ValueError(f"'web_host' must be a non-empty string, got {value!r}")
+    return value
+
+
+def resolve_web_port(config: dict) -> int:
+    """Validates and resolves the optional `web_port` field (RF-8, decision
+    38 of the plan): an integer, or a string that is made up of only digits
+    once stripped (leading zeros allowed), between 1 and 65535. None means
+    the field is absent or null: the default port, 8501, same as today's
+    interface. Raises ValueError naming the field, the value and the
+    reason. Never logs."""
+    value = config.get("web_port")
+    if value is None:
+        return DEFAULT_WEB_PORT
+
+    # A bool is also an int in Python, so this check must come before the
+    # int check (same reasoning as resolve_verify and resolve_retention_days).
+    if isinstance(value, bool):
+        raise ValueError(
+            f"'web_port' must be an integer or a digits-only string, got {value!r}"
+        )
+    if isinstance(value, int):
+        port = value
+    elif isinstance(value, str) and value.strip().isdigit():
+        port = int(value.strip())
+    else:
+        raise ValueError(
+            f"'web_port' must be an integer or a digits-only string, got {value!r}"
+        )
+
+    if not (1 <= port <= 65535):
+        raise ValueError(f"'web_port' must be between 1 and 65535, got {value!r}")
+    return port
+
+
+def validate_web_config(config: dict) -> WebConfig:
+    """The web process's single validation phase (RF-5): resolves and
+    validates only the four things the web process needs, and nothing
+    else (RF-2, RF-4). Never calls `get_firewalls`, `resolve_retention_days`,
+    `resolve_log_path` or `resolve_verify`: an invalid `retention_days`,
+    `log_path` or `verify`, or a missing API key, never stop the web
+    process. Raises on the first rejection, naming the field/value/reason;
+    never logs."""
+    return WebConfig(
+        host=resolve_web_host(config),
+        port=resolve_web_port(config),
+        firewall_names=firewall_names(config),
+        interval=resolve_interval(config),
+    )

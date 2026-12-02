@@ -47,13 +47,20 @@ def test_get_db_path_resolves_once_and_caches_for_two_queries(tmp_path, monkeypa
 
 
 def test_get_db_connection_uses_the_resolved_path(tmp_path, monkeypatch):
+    """The connection is read-only (RF-1, RNF-3), so the file is seeded
+    with a plain connection first; this only checks get_db_connection()
+    reads from the path db_path resolves to."""
     _use_project_dir(monkeypatch, tmp_path)
     _write_config(tmp_path, "db_path: history.db\n")
-
-    with db_reader.get_db_connection() as conn:
+    with sqlite3.connect(tmp_path / "history.db") as conn:
         conn.execute("CREATE TABLE records (id INTEGER)")
 
-    assert (tmp_path / "history.db").exists()
+    with db_reader.get_db_connection() as conn:
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+
+    assert tables == [("records",)]
 
 
 def test_reads_without_any_api_key_env_var_or_dotenv_file(tmp_path, monkeypatch):
@@ -70,7 +77,7 @@ def test_reads_without_any_api_key_env_var_or_dotenv_file(tmp_path, monkeypatch)
     # reading the history must not need either (RF-14, decision U-6).
     monkeypatch.delenv("GP_MONITOR_TEST_KEY", raising=False)
 
-    with db_reader.get_db_connection() as conn:
+    with sqlite3.connect(tmp_path / "history.db") as conn:
         conn.execute(
             "CREATE TABLE records (firewall TEXT, gateway TEXT, users INTEGER, "
             "timestamp TEXT, status TEXT)"
@@ -80,8 +87,10 @@ def test_reads_without_any_api_key_env_var_or_dotenv_file(tmp_path, monkeypatch)
             "('fw-test', 'gw-test', 3, '2026-01-01 00:00:00', 'connected')"
         )
 
-    result = db_reader.get_max_users_per_firewall(["fw-test"])
-    assert result == [("fw-test", 3)]
+    result = db_reader.get_users_overtime(
+        ["fw-test"], "2026-01-01 00:00:00", "2026-01-01 23:59:59"
+    )
+    assert result == [("2026-01-01 00:00:00", "fw-test", 3)]
 
 
 def test_works_with_invalid_log_path_and_retention_days_in_the_same_config(
@@ -92,11 +101,15 @@ def test_works_with_invalid_log_path_and_retention_days_in_the_same_config(
         tmp_path,
         'db_path: history.db\nlog_path: ""\nretention_days: -1\n',
     )
-
-    with db_reader.get_db_connection() as conn:
+    with sqlite3.connect(tmp_path / "history.db") as conn:
         conn.execute("CREATE TABLE records (id INTEGER)")
 
-    assert (tmp_path / "history.db").exists()
+    with db_reader.get_db_connection() as conn:
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+
+    assert tables == [("records",)]
 
 
 @NO_PERMISSION_CHECKS
@@ -116,8 +129,10 @@ def test_works_with_a_read_only_history_file(tmp_path, monkeypatch):
 
     db_path.chmod(stat.S_IREAD)
     try:
-        result = db_reader.get_max_users_per_firewall(["fw-test"])
-        assert result == [("fw-test", 5)]
+        result = db_reader.get_users_overtime(
+            ["fw-test"], "2026-01-01 00:00:00", "2026-01-01 23:59:59"
+        )
+        assert result == [("2026-01-01 00:00:00", "fw-test", 5)]
     finally:
         db_path.chmod(stat.S_IRWXU)
 
@@ -178,7 +193,7 @@ def test_reading_never_purges_rows_no_matter_how_old(tmp_path, monkeypatch):
         )
     _write_config(tmp_path, "db_path: history.db\nretention_days: 1\n")
 
-    db_reader.get_max_users_per_firewall(["fw-test"])
+    db_reader.get_users_overtime(["fw-test"], "2000-01-01 00:00:00", "2000-01-01 23:59:59")
     db_reader.get_users_overtime(["fw-test"], "1999-01-01 00:00:00", "2100-01-01 00:00:00")
 
     with sqlite3.connect(db_path) as conn:

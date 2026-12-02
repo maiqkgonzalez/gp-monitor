@@ -1,0 +1,225 @@
+/* Single dark theme (RF-30): no light variant, no system-preference
+   media query, no saved preference. */
+
+:root {
+    --bg: #0b0b0d;
+    --surface: #15161a;
+    --border: #26272d;
+    --accent: #2ea043;
+    --ok: #3fb950;
+    --idle: #8b949e;
+    --warn: #d29922;
+    --text: #e6edf3;
+    --text-muted: #9aa4af;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+nav[aria-label="Views"] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1rem 1.5rem 0;
+    padding: 0.65rem 1.25rem;
+}
+
+nav[aria-label="Views"] a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+nav[aria-label="Views"] a[aria-current="page"] {
+    color: var(--accent);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+#filters-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0.3rem 0.6rem;
+}
+
+.nav-status {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+main {
+    padding: 1rem 1.5rem;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* RF-41, RF-42, decision 15: show/hide with a class, no animation, no
+   stored state -- a reload always shows the panel (and the firewall
+   list below) again. Shared by both disclosures. */
+.collapsed {
+    display: none;
+}
+
+.filters fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+#firewall-list-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.85rem;
+    padding: 0.15rem 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+#firewall-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.filters fieldset label {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text);
+}
+
+#refresh-button.pill {
+    display: inline-block;
+    margin-bottom: 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--accent);
+    color: #04140a;
+    padding: 0.5rem 1.4rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.warning {
+    background: var(--surface);
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    color: var(--warn);
+    margin: 0 0 1rem 0;
+}
+
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 0.5rem 0;
+}
+
+#cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+/* RF-11, decision 44: a nuance of the firewall's name, not the card's
+   main figure, so it reads smaller and lighter than the rest of the
+   card's body (.sessions/.max-sessions, 0.9rem). */
+.status-text {
+    font-style: italic;
+    font-weight: normal;
+    font-size: 0.8rem;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-dot.status-connected {
+    background: var(--ok);
+}
+
+.status-dot.status-disconnected {
+    background: var(--idle);
+}
+
+.status-dot.status-error {
+    background: var(--warn);
+}
+
+.status-dot.status-no_data {
+    background: var(--idle);
+}
+
+.sessions,
+.max-sessions {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+#chart {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 320px;
+    padding: 1rem;
+}

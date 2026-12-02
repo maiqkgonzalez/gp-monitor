@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<aside id="filters-panel" class="filters" aria-label="Filters">
+    <fieldset>
+        <legend>Firewalls</legend>
+        <button
+            type="button"
+            id="firewall-list-toggle"
+            aria-expanded="true"
+            aria-label="Toggle firewall list"
+        >▾</button>
+        <div id="firewall-list">
+            <label>
+                <input type="checkbox" id="select-all-firewalls" checked>
+                Select all
+            </label>
+            {% for name in firewall_names %}
+            <label>
+                <input type="checkbox" name="firewall" value="{{ name }}" checked>
+                {{ name }}
+            </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+
+    <label>
+        Range
+        <select name="range" id="range-select">
+            <option value="last_day">Last 24 hours</option>
+            <option value="last_7_days">Last 7 days</option>
+            <option value="last_30_days">Last 30 days</option>
+            <option value="custom">Custom</option>
+        </select>
+    </label>
+
+    <label>
+        Start (UTC)
+        <input type="date" name="start" id="range-start" disabled>
+    </label>
+    <label>
+        End (UTC)
+        <input type="date" name="end" id="range-end" disabled>
+    </label>
+</aside>
+
+<button type="button" id="refresh-button" class="pill accent">Refresh</button>
+
+<h2 id="cards-title" class="section-title">Firewall status</h2>
+<section id="cards" aria-label="Firewall cards">
+    <p class="loading">Loading…</p>
+</section>
+
+<h2 class="section-title">Sessions over time (UTC)</h2>
+<section aria-label="Sessions over time">
+    <div id="chart" data-loading-text="Loading…">Loading…</div>
+</section>
+
+<script src="/static/vendor/echarts.min.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

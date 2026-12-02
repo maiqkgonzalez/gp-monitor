@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GP Monitor</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+    <nav aria-label="Views">
+        <button type="button" id="filters-toggle" aria-label="Toggle filters" aria-expanded="true">☰</button>
+        <a href="/" aria-current="page">Dashboard</a>
+        <span id="status-line" class="nav-status" aria-live="polite">Loading…</span>
+    </nav>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
