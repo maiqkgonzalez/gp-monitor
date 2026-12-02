@@ -155,17 +155,30 @@ function buildDocument() {
     filters.className = "filters";
     documentElement.appendChild(filters);
 
+    const firewallListToggle = new El("button");
+    firewallListToggle.id = "firewall-list-toggle";
+    filters.appendChild(firewallListToggle);
+
+    const firewallList = new El("div");
+    firewallList.id = "firewall-list";
+    filters.appendChild(firewallList);
+
+    const selectAllBox = new El("input");
+    selectAllBox.id = "select-all-firewalls";
+    selectAllBox.checked = true;
+    firewallList.appendChild(selectAllBox);
+
     const fwA = new El("input");
     fwA.name = "firewall";
     fwA.value = "fw-a";
     fwA.checked = true;
-    filters.appendChild(fwA);
+    firewallList.appendChild(fwA);
 
     const fwB = new El("input");
     fwB.name = "firewall";
     fwB.value = "fw-b";
     fwB.checked = true;
-    filters.appendChild(fwB);
+    firewallList.appendChild(fwB);
 
     const rangeSelect = new El("select");
     rangeSelect.id = "range-select";

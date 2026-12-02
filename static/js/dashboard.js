@@ -13,6 +13,9 @@
     var rangeEnd = document.getElementById("range-end");
     var filtersToggleButton = document.getElementById("filters-toggle");
     var filtersPanel = document.getElementById("filters-panel");
+    var firewallListToggle = document.getElementById("firewall-list-toggle");
+    var firewallList = document.getElementById("firewall-list");
+    var selectAllBox = document.getElementById("select-all-firewalls");
 
     var chartInstance = null;
     var abortController = null;
@@ -47,6 +50,27 @@
          * firewall list's own expand/collapse button (T14). */
         var collapsed = container.classList.toggle("collapsed");
         button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+
+    function updateSelectAllState(selectedCount) {
+        /* RF-42: "Select all" shows checked exactly when every firewall
+         * is, recalculated on every paint instead of tracked as its own
+         * bit of state. */
+        var totalBoxes = document.querySelectorAll('input[name="firewall"]').length;
+        selectAllBox.checked = totalBoxes > 0 && selectedCount === totalBoxes;
+    }
+
+    function onSelectAllChange() {
+        /* RF-42, RNF-6: sets every box directly (a property write, not a
+         * click or a dispatched event, so none of their own "change"
+         * listeners fire) and fetches exactly once -- fetchDashboard's
+         * own RF-26 guard turns that into zero network requests if this
+         * leaves the selection empty. */
+        var checked = selectAllBox.checked;
+        document.querySelectorAll('input[name="firewall"]').forEach(function (box) {
+            box.checked = checked;
+        });
+        fetchDashboard();
     }
 
     function ensureWarningBanner() {
@@ -213,6 +237,7 @@
         }
 
         var firewalls = selectedFirewalls();
+        updateSelectAllState(firewalls.length);
         if (firewalls.length === 0) {
             showSelectionWarning();
             return; // RNF-6: zero fetches with an empty selection
@@ -281,6 +306,10 @@
     filtersToggleButton.addEventListener("click", function () {
         toggle(filtersToggleButton, filtersPanel);
     });
+    firewallListToggle.addEventListener("click", function () {
+        toggle(firewallListToggle, firewallList);
+    });
+    selectAllBox.addEventListener("change", onSelectAllChange);
 
     fetchDashboard();
 })();

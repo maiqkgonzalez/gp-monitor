@@ -505,6 +505,52 @@ def test_filters_panel_is_served_expanded_not_collapsed(tmp_path, monkeypatch):
     assert "collapsed" not in panel_match.group(0)
 
 
+# --- the expandable firewall list and Select all (RF-25, RF-42) ---------
+
+
+def test_firewall_list_toggle_has_aria_expanded_and_is_served_expanded(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    button_match = re.search(r'<button[^>]*id="firewall-list-toggle"[^>]*>', text)
+    assert button_match, 'no button with id="firewall-list-toggle" found'
+    assert 'aria-expanded="true"' in button_match.group(0)
+
+    list_match = re.search(r'<div[^>]*id="firewall-list"[^>]*>', text)
+    assert list_match, 'no div with id="firewall-list" found'
+    assert "collapsed" not in list_match.group(0)
+
+
+def test_select_all_is_the_first_checkbox_and_is_checked_by_default(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(names=("fw-a", "fw-b")), monkeypatch)
+
+    text = client.get("/").text
+
+    list_match = re.search(
+        r'<div[^>]*id="firewall-list"[^>]*>(.*?)</div>', text, re.DOTALL
+    )
+    assert list_match, 'no div with id="firewall-list" found'
+    list_html = list_match.group(1)
+
+    select_all_index = list_html.find('id="select-all-firewalls"')
+    first_firewall_index = list_html.find('name="firewall"')
+    assert select_all_index != -1
+    assert first_firewall_index != -1
+    assert select_all_index < first_firewall_index  # Select all comes first
+
+    select_all_tag = re.search(
+        r'<input[^>]*id="select-all-firewalls"[^>]*>', list_html
+    ).group(0)
+    assert "checked" in select_all_tag  # every firewall is checked by default
+
+
 def test_status_line_lives_inside_the_navigation_bar(tmp_path, monkeypatch):
     """RF-40, U-21: the status text moved into the nav bar's card, in its
     own place at the end, instead of a standalone line in the body."""

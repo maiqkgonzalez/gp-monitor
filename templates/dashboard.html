@@ -4,12 +4,24 @@
 <aside id="filters-panel" class="filters" aria-label="Filters">
     <fieldset>
         <legend>Firewalls</legend>
-        {% for name in firewall_names %}
-        <label>
-            <input type="checkbox" name="firewall" value="{{ name }}" checked>
-            {{ name }}
-        </label>
-        {% endfor %}
+        <button
+            type="button"
+            id="firewall-list-toggle"
+            aria-expanded="true"
+            aria-label="Toggle firewall list"
+        >▾</button>
+        <div id="firewall-list">
+            <label>
+                <input type="checkbox" id="select-all-firewalls" checked>
+                Select all
+            </label>
+            {% for name in firewall_names %}
+            <label>
+                <input type="checkbox" name="firewall" value="{{ name }}" checked>
+                {{ name }}
+            </label>
+            {% endfor %}
+        </div>
     </fieldset>
 
     <label>
