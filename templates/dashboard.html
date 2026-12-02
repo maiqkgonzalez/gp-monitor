@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="filters" aria-label="Filters">
+<aside id="filters-panel" class="filters" aria-label="Filters">
     <fieldset>
         <legend>Firewalls</legend>
         {% for name in firewall_names %}
@@ -30,9 +30,9 @@
         End (UTC)
         <input type="date" name="end" id="range-end" disabled>
     </label>
+</aside>
 
-    <button type="button" id="refresh-button" class="pill accent">Refresh</button>
-</section>
+<button type="button" id="refresh-button" class="pill accent">Refresh</button>
 
 <section id="cards" aria-label="Firewall cards">
     <p class="loading">Loading…</p>

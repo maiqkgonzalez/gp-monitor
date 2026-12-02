@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from datetime import datetime, timezone
 
@@ -449,6 +450,59 @@ def test_index_has_a_refresh_button_and_a_chart_container(tmp_path, monkeypatch)
     assert 'id="refresh-button"' in text
     assert 'id="chart"' in text
     assert 'id="status-line"' in text
+
+
+# --- the collapsible filters panel (RF-25, RF-27, RF-41) -----------------
+
+
+def test_filters_toggle_button_has_an_accessible_name_and_aria_expanded(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    button_match = re.search(r'<button[^>]*id="filters-toggle"[^>]*>', text)
+    assert button_match, "no button with id=\"filters-toggle\" found"
+    button_tag = button_match.group(0)
+    assert re.search(r'aria-label="[^"]+"', button_tag)
+    assert 'aria-expanded="true"' in button_tag  # served open (decision 46)
+
+
+def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(names=("fw-a", "fw-b")), monkeypatch)
+
+    text = client.get("/").text
+
+    panel_match = re.search(
+        r'<aside[^>]*id="filters-panel"[^>]*>(.*?)</aside>', text, re.DOTALL
+    )
+    assert panel_match, 'no <aside id="filters-panel"> found'
+    panel_html = panel_match.group(1)
+
+    assert 'name="firewall"' in panel_html
+    assert 'id="range-select"' in panel_html
+    assert 'id="range-start"' in panel_html
+    assert 'id="range-end"' in panel_html
+    assert 'id="refresh-button"' not in panel_html
+
+    outside_panel = text[: panel_match.start()] + text[panel_match.end() :]
+    assert 'id="refresh-button"' in outside_panel  # RF-27, decision 51
+
+
+def test_filters_panel_is_served_expanded_not_collapsed(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    panel_match = re.search(r'<aside[^>]*id="filters-panel"[^>]*>', text)
+    assert panel_match, 'no <aside id="filters-panel"> found'
+    assert "collapsed" not in panel_match.group(0)
 
 
 def test_status_line_lives_inside_the_navigation_bar(tmp_path, monkeypatch):

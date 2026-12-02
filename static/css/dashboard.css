@@ -80,6 +80,12 @@ main {
     margin-bottom: 1rem;
 }
 
+/* RF-41, decision 15: show/hide with a class, no animation, no stored
+   state -- a reload always shows the panel again. */
+.filters.collapsed {
+    display: none;
+}
+
 .filters fieldset {
     border: none;
     padding: 0;
@@ -105,6 +111,8 @@ main {
 }
 
 #refresh-button.pill {
+    display: inline-block;
+    margin-bottom: 1rem;
     border: 1px solid var(--accent);
     border-radius: 999px;
     background: var(--accent);

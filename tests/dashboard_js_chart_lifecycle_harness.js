@@ -146,7 +146,12 @@ function buildDocument() {
     const documentElement = new El("html");
     root.appendChild(documentElement);
 
+    const filtersToggle = new El("button");
+    filtersToggle.id = "filters-toggle";
+    documentElement.appendChild(filtersToggle);
+
     const filters = new El("div");
+    filters.id = "filters-panel";
     filters.className = "filters";
     documentElement.appendChild(filters);
 

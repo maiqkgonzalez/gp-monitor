@@ -11,6 +11,8 @@
     var rangeSelect = document.getElementById("range-select");
     var rangeStart = document.getElementById("range-start");
     var rangeEnd = document.getElementById("range-end");
+    var filtersToggleButton = document.getElementById("filters-toggle");
+    var filtersPanel = document.getElementById("filters-panel");
 
     var chartInstance = null;
     var abortController = null;
@@ -36,6 +38,15 @@
         return Array.prototype.map.call(boxes, function (box) {
             return box.value;
         });
+    }
+
+    function toggle(button, container) {
+        /* RF-41, RF-42, decision 15: alternates a class and
+         * aria-expanded, never fetches, never remembers anything
+         * between page loads. Shared by the ☰ button (T13) and the
+         * firewall list's own expand/collapse button (T14). */
+        var collapsed = container.classList.toggle("collapsed");
+        button.setAttribute("aria-expanded", collapsed ? "false" : "true");
     }
 
     function ensureWarningBanner() {
@@ -267,6 +278,9 @@
         box.addEventListener("change", fetchDashboard);
     });
     refreshButton.addEventListener("click", fetchDashboard);
+    filtersToggleButton.addEventListener("click", function () {
+        toggle(filtersToggleButton, filtersPanel);
+    });
 
     fetchDashboard();
 })();
