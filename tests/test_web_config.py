@@ -20,9 +20,14 @@ def _get_firewalls_must_not_be_called(config):
 # --- firewall_names: the normal case (RF-25) ------------------------------
 
 
-def test_firewall_names_returns_names_in_file_order():
+def test_firewall_names_returns_names_alphabetically():
     config = {"firewalls": [{"name": "fw-b"}, {"name": "fw-a"}]}
-    assert firewall_names(config) == ["fw-b", "fw-a"]
+    assert firewall_names(config) == ["fw-a", "fw-b"]
+
+
+def test_firewall_names_sorts_case_insensitively():
+    config = {"firewalls": [{"name": "beta"}, {"name": "Alpha"}]}
+    assert firewall_names(config) == ["Alpha", "beta"]
 
 
 def test_firewall_names_does_not_reject_a_firewall_without_host_or_api_key_env():
@@ -202,6 +207,17 @@ def test_validate_web_config_returns_host_port_names_and_interval(monkeypatch):
         firewall_names=["fw-a", "fw-b"],
         interval=IntervalSetting(10, None),
     )
+
+
+def test_validate_web_config_sorts_names_case_insensitively(monkeypatch):
+    monkeypatch.setattr(
+        config_reader, "get_firewalls", _get_firewalls_must_not_be_called
+    )
+    config = {"firewalls": [{"name": "beta"}, {"name": "Alpha"}]}
+
+    web = validate_web_config(config)
+
+    assert web.firewall_names == ["Alpha", "beta"]
 
 
 def test_validate_web_config_rejects_an_invalid_firewall_list(monkeypatch):

@@ -476,6 +476,24 @@ def test_index_has_a_chart_container_and_a_status_line(tmp_path, monkeypatch):
     assert 'id="status-line"' in text
 
 
+def test_firewalls_are_sorted_alphabetically_in_filters_and_cards(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    web_config = config_reader.validate_web_config(
+        {"firewalls": [{"name": "fw-b"}, {"name": "fw-a"}, {"name": "fw-c"}]}
+    )
+    client = _client(web_config, monkeypatch)
+
+    text = client.get("/").text
+    positions = [text.find(f'value="{name}"') for name in ("fw-a", "fw-b", "fw-c")]
+    assert all(position != -1 for position in positions)
+    assert positions == sorted(positions)
+
+    body = client.get("/api/dashboard").json()
+    assert [card["firewall"] for card in body["cards"]] == ["fw-a", "fw-b", "fw-c"]
+
+
 # --- the collapsible filters panel (RF-25, RF-27, RF-41) -----------------
 
 

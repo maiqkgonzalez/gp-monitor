@@ -352,8 +352,8 @@ def firewall_names(config: dict) -> List[str]:
     offending entry and value for a list that is absent, not a list, empty,
     has an entry that is not a mapping, has a `name` that is missing or is
     not a non-empty string, or has a name repeated by an earlier entry
-    (U-20, decision 39). Returns the names in file order (decision 21 of
-    the plan). Never logs."""
+    (U-20, decision 39). Returns the names sorted alphabetically,
+    case-insensitively. Never logs."""
     firewalls = config.get("firewalls")
     if not isinstance(firewalls, list) or len(firewalls) == 0:
         raise ValueError(f"'firewalls' must be a non-empty list, got {firewalls!r}")
@@ -374,7 +374,7 @@ def firewall_names(config: dict) -> List[str]:
                 f"duplicate firewall name '{name}': names must be unique"
             )
         names.append(name)
-    return names
+    return sorted(names, key=lambda name: (name.casefold(), name))
 
 
 def resolve_web_host(config: dict) -> str:
