@@ -112,6 +112,8 @@ function buildDocument() {
     for (const id of [
         "filters-toggle",
         "filters-panel",
+        "filters-section-toggle",
+        "filters-sections",
         "firewall-list-toggle",
         "firewall-list",
         "select-all-firewalls",

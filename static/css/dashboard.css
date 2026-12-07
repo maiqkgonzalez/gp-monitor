@@ -40,18 +40,6 @@ body.filters-open {
     padding-left: var(--panel-width);
 }
 
-.panel-title {
-    color: var(--accent);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.6rem 0.9rem;
-    margin: 0 0 0.25rem;
-}
-
 #filters-toggle {
     position: fixed;
     top: 1rem;
@@ -221,6 +209,40 @@ main {
 
 .disclosure-body.collapsed {
     display: none;
+}
+
+.panel-title {
+    color: var(--accent);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+#filters-title {
+    margin: 0;
+}
+
+.panel-title[aria-expanded="true"] {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.panel-title:hover .disclosure-arrow {
+    color: var(--text);
+}
+
+.filters-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+}
+
+.filters-sections {
+    gap: 1rem;
 }
 
 .filters label {

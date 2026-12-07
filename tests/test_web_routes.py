@@ -538,10 +538,77 @@ def test_filters_panel_has_its_title_as_a_heading(
         r'<aside[^>]*id="filters-panel"[^>]*>(.*?)</aside>', text, re.DOTALL
     )
     assert panel_match, 'no <aside id="filters-panel"> found'
-    assert (
-        '<h2 id="filters-title" class="panel-title">Filters</h2>'
-        in panel_match.group(1)
+    panel_html = panel_match.group(1)
+
+    heading_match = re.search(
+        r'<h2[^>]*id="filters-title"[^>]*>(.*?)</h2>', panel_html, re.DOTALL
     )
+    assert heading_match, 'no <h2 id="filters-title"> found'
+
+    button_match = re.search(
+        r'<button[^>]*id="filters-section-toggle"[^>]*>(.*?)</button>',
+        heading_match.group(1),
+        re.DOTALL,
+    )
+    assert button_match, 'no button with id="filters-section-toggle" found'
+    assert 'class="disclosure panel-title"' in button_match.group(0)
+    assert 'aria-expanded="true"' in button_match.group(0)
+    assert 'aria-controls="filters-sections"' in button_match.group(0)
+    assert "Filters" in button_match.group(1)
+
+
+def test_filters_sections_contains_firewalls_and_range_and_is_served_expanded(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    opening_match = re.search(r'<div[^>]*id="filters-sections"[^>]*>', text)
+    assert opening_match, 'no div with id="filters-sections" found'
+    assert "collapsed" not in opening_match.group(0)
+
+    # #filters-sections nests exactly two <div ...> of its own
+    # (#firewall-list, #range-fields), so its own closing </div> is the
+    # third one after the opening tag.
+    cursor = opening_match.end()
+    for _ in range(3):
+        closing_index = text.index("</div>", cursor)
+        cursor = closing_index + len("</div>")
+    sections_html = text[opening_match.end() : closing_index]
+
+    assert 'aria-label="Firewalls"' in sections_html
+    assert 'aria-label="Range"' in sections_html
+    assert 'id="status-line"' not in sections_html
+    assert text.index('id="status-line"') > cursor
+
+
+def test_filters_card_wraps_the_title_and_sections_but_not_the_status_line(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    card_match = re.search(r'<div\s+class="filters-card">', text)
+    assert card_match, 'no <div class="filters-card"> found'
+
+    # .filters-card nests exactly two <div ...> of its own
+    # (#filters-sections, which in turn nests #firewall-list and
+    # #range-fields), so its own closing </div> is the fourth one after
+    # the opening tag.
+    cursor = card_match.end()
+    for _ in range(4):
+        closing_index = text.index("</div>", cursor)
+        cursor = closing_index + len("</div>")
+    card_html = text[card_match.end() : closing_index]
+
+    assert 'id="filters-title"' in card_html
+    assert 'id="filters-sections"' in card_html
+    assert 'id="status-line"' not in card_html
+    assert text.index('id="status-line"') > cursor
 
 
 def test_filters_panel_is_served_collapsed_not_expanded(tmp_path, monkeypatch):

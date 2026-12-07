@@ -2,54 +2,66 @@
 
 {% block content %}
 <aside id="filters-panel" class="filters collapsed" aria-labelledby="filters-title">
-    <h2 id="filters-title" class="panel-title">Filters</h2>
-    <fieldset aria-label="Firewalls">
-        <button
-            type="button"
-            id="firewall-list-toggle"
-            class="disclosure"
-            aria-expanded="true"
-            aria-controls="firewall-list"
-        ><span>Firewalls</span><span class="disclosure-arrow" aria-hidden="true">▾</span></button>
-        <div id="firewall-list" class="disclosure-body">
-            {% for name in firewall_names %}
-            <label>
-                <input type="checkbox" name="firewall" value="{{ name }}" checked>
-                {{ name }}
-            </label>
-            {% endfor %}
-            <label>
-                <input type="checkbox" id="select-all-firewalls" checked>
-                Select all
-            </label>
-        </div>
-    </fieldset>
+    <div class="filters-card">
+        <h2 id="filters-title">
+            <button
+                type="button"
+                id="filters-section-toggle"
+                class="disclosure panel-title"
+                aria-expanded="true"
+                aria-controls="filters-sections"
+            ><span>Filters</span><span class="disclosure-arrow" aria-hidden="true">▾</span></button>
+        </h2>
+        <div id="filters-sections" class="disclosure-body filters-sections">
+            <fieldset aria-label="Firewalls">
+                <button
+                    type="button"
+                    id="firewall-list-toggle"
+                    class="disclosure"
+                    aria-expanded="true"
+                    aria-controls="firewall-list"
+                ><span>Firewalls</span><span class="disclosure-arrow" aria-hidden="true">▾</span></button>
+                <div id="firewall-list" class="disclosure-body">
+                    {% for name in firewall_names %}
+                    <label>
+                        <input type="checkbox" name="firewall" value="{{ name }}" checked>
+                        {{ name }}
+                    </label>
+                    {% endfor %}
+                    <label>
+                        <input type="checkbox" id="select-all-firewalls" checked>
+                        Select all
+                    </label>
+                </div>
+            </fieldset>
 
-    <fieldset aria-label="Range">
-        <button
-            type="button"
-            id="range-toggle"
-            class="disclosure"
-            aria-expanded="true"
-            aria-controls="range-fields"
-        ><span>Range</span><span class="disclosure-arrow" aria-hidden="true">▾</span></button>
-        <div id="range-fields" class="disclosure-body">
-            <select name="range" id="range-select" aria-label="Range">
-                <option value="last_day">Last 24 hours</option>
-                <option value="last_7_days">Last 7 days</option>
-                <option value="last_30_days">Last 30 days</option>
-                <option value="custom">Custom</option>
-            </select>
-            <label>
-                Start (UTC)
-                <input type="date" name="start" id="range-start" disabled>
-            </label>
-            <label>
-                End (UTC)
-                <input type="date" name="end" id="range-end" disabled>
-            </label>
+            <fieldset aria-label="Range">
+                <button
+                    type="button"
+                    id="range-toggle"
+                    class="disclosure"
+                    aria-expanded="true"
+                    aria-controls="range-fields"
+                ><span>Range</span><span class="disclosure-arrow" aria-hidden="true">▾</span></button>
+                <div id="range-fields" class="disclosure-body">
+                    <select name="range" id="range-select" aria-label="Range">
+                        <option value="last_day">Last 24 hours</option>
+                        <option value="last_7_days">Last 7 days</option>
+                        <option value="last_30_days">Last 30 days</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <label>
+                        Start (UTC)
+                        <input type="date" name="start" id="range-start" disabled>
+                    </label>
+                    <label>
+                        End (UTC)
+                        <input type="date" name="end" id="range-end" disabled>
+                    </label>
+                </div>
+            </fieldset>
         </div>
-    </fieldset>
+    </div>
 
     <span id="status-line" class="panel-status" aria-live="polite">Loading…</span>
 </aside>

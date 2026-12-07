@@ -155,6 +155,14 @@ function buildDocument() {
     filters.className = "filters";
     documentElement.appendChild(filters);
 
+    const filtersSectionToggle = new El("button");
+    filtersSectionToggle.id = "filters-section-toggle";
+    filters.appendChild(filtersSectionToggle);
+
+    const filtersSections = new El("div");
+    filtersSections.id = "filters-sections";
+    filters.appendChild(filtersSections);
+
     const firewallListToggle = new El("button");
     firewallListToggle.id = "firewall-list-toggle";
     filters.appendChild(firewallListToggle);

@@ -108,7 +108,7 @@ function buildDocument() {
     const html = new El("html");
     root.appendChild(html);
 
-    for (const id of ["filters-toggle", "filters-panel", "firewall-list-toggle", "range-toggle"]) {
+    for (const id of ["filters-toggle", "filters-panel", "firewall-list-toggle", "range-toggle", "filters-section-toggle"]) {
         const el = new El(id === "filters-panel" ? "div" : "button");
         el.id = id;
         html.appendChild(el);
@@ -131,7 +131,7 @@ function buildDocument() {
     selectAllBox.id = "select-all-firewalls";
     firewallList.appendChild(selectAllBox);
 
-    for (const id of ["range-fields", "range-select", "range-start", "range-end", "refresh-button", "status-line", "cards-title", "cards", "chart"]) {
+    for (const id of ["filters-sections", "range-fields", "range-select", "range-start", "range-end", "refresh-button", "status-line", "cards-title", "cards", "chart"]) {
         const el = new El("div");
         el.id = id;
         html.appendChild(el);
