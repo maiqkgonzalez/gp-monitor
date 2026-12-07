@@ -522,6 +522,24 @@ def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
     assert 'id="refresh-button"' in outside_panel  # RF-27, decision 51
 
 
+def test_filters_panel_has_a_title_matching_the_active_nav_link_style(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    panel_match = re.search(
+        r'<aside[^>]*id="filters-panel"[^>]*>(.*?)</aside>', text, re.DOTALL
+    )
+    assert panel_match, 'no <aside id="filters-panel"> found'
+    assert (
+        '<h2 id="filters-title" class="panel-title">Filters</h2>'
+        in panel_match.group(1)
+    )
+
+
 def test_filters_panel_is_served_collapsed_not_expanded(tmp_path, monkeypatch):
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)

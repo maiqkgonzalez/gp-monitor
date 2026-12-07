@@ -4,6 +4,7 @@
 :root {
     --bg: #0b0b0d;
     --surface: #15161a;
+    --surface-raised: #1d1e23;
     --border: #26272d;
     --accent: #2ea043;
     --ok: #3fb950;
@@ -55,11 +56,20 @@ nav[aria-label="Views"] a {
     font-weight: 600;
 }
 
-nav[aria-label="Views"] a[aria-current="page"] {
+nav[aria-label="Views"] a[aria-current="page"],
+.panel-title {
     color: var(--accent);
     font-size: 1.05rem;
     font-weight: 700;
     letter-spacing: 0.02em;
+}
+
+.panel-title {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    margin: 0 0 0.25rem;
 }
 
 #filters-toggle {

@@ -46,7 +46,7 @@ def _css_rule_body(selector_pattern: str) -> str:
     """The `{ ... }` body of the first rule whose selector matches
     `selector_pattern`, a regex (already escaped by the caller where
     needed)."""
-    match = re.search(selector_pattern + r"\s*\{([^}]*)\}", _css_text())
+    match = re.search(selector_pattern + r"[^{]*\{([^}]*)\}", _css_text())
     assert match, f"no CSS rule found for selector matching {selector_pattern!r}"
     return match.group(1)
 
