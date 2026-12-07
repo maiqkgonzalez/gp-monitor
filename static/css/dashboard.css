@@ -14,6 +14,7 @@
     --text-muted: #9aa4af;
     --panel-width: min(18rem, 85vw);
     --toggle-size: 2.25rem;
+    --header-height: calc(1rem + var(--toggle-size) + 0.75rem);
 }
 
 @media (max-width: 40rem) {
@@ -24,6 +25,11 @@
 
 * {
     box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden;
 }
 
 body {
@@ -91,7 +97,26 @@ body.filters-open {
 }
 
 main {
-    padding: calc(1rem + var(--toggle-size) + 0.75rem) 1.5rem 1rem;
+    margin-top: var(--header-height);
+    height: calc(100dvh - var(--header-height));
+    padding: 0 1.5rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+main::-webkit-scrollbar {
+    width: 8px;
+}
+
+main::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+main::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 4px;
 }
 
 .filters {
@@ -112,6 +137,8 @@ main {
     width: var(--panel-width);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
     margin: 0;
     transform: translateX(0);
@@ -352,4 +379,17 @@ main {
 
 #chart {
     min-height: 320px;
+}
+
+.filters::-webkit-scrollbar {
+    width: 8px;
+}
+
+.filters::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.filters::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 4px;
 }
