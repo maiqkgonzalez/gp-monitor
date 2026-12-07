@@ -519,7 +519,7 @@ def test_app_brand_is_the_toggle_buttons_adjacent_sibling(tmp_path, monkeypatch)
 
     text = client.get("/").text
 
-    assert '<span id="app-brand">GP-Monitor</span>' in text
+    assert '<span id="app-brand">GP-Monitor 🌎</span>' in text
 
     button_end = text.index("</button>") + len("</button>")
     brand_start = text.index('<span id="app-brand">')
