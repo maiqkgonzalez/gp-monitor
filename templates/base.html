@@ -7,11 +7,8 @@
     <link rel="stylesheet" href="/static/css/dashboard.css">
 </head>
 <body>
-    <nav aria-label="Views">
-        <button type="button" id="filters-toggle" aria-label="Toggle filters" aria-expanded="false" aria-controls="filters-panel">☰</button>
-        <a href="/" aria-current="page">Dashboard</a>
-        <span id="status-line" class="nav-status" aria-live="polite">Loading…</span>
-    </nav>
+    <button type="button" id="filters-toggle" aria-label="Toggle filters" aria-expanded="false" aria-controls="filters-panel">☰</button>
+    <span id="app-brand">GP-Monitor</span>
     <main>
         {% block content %}{% endblock %}
     </main>

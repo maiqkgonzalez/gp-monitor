@@ -1,6 +1,6 @@
 /* Dashboard view: reads the filters, fetches /api/dashboard, paints
- * ECharts, and schedules manual and automatic refresh. A single file,
- * no imports, no CDN, no build step (RNF-2, principle 1). */
+ * ECharts, and schedules automatic refresh. A single file, no imports,
+ * no CDN, no build step (RNF-2, principle 1). */
 (function () {
     "use strict";
 
@@ -8,7 +8,6 @@
     var cardsEl = document.getElementById("cards");
     var statusLineEl = document.getElementById("status-line");
     var chartEl = document.getElementById("chart");
-    var refreshButton = document.getElementById("refresh-button");
     var rangeSelect = document.getElementById("range-select");
     var rangeStart = document.getElementById("range-start");
     var rangeEnd = document.getElementById("range-end");
@@ -318,7 +317,6 @@
     document.querySelectorAll('input[name="firewall"]').forEach(function (box) {
         box.addEventListener("change", fetchDashboard);
     });
-    refreshButton.addEventListener("click", fetchDashboard);
     filtersToggleButton.addEventListener("click", toggleFiltersPanel);
     firewallListToggle.addEventListener("click", function () {
         toggle(firewallListToggle, firewallList);

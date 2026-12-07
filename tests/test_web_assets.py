@@ -72,19 +72,13 @@ def test_no_rule_applies_a_box_shadow_with_a_blur_radius_over_2px():
             assert abs(float(numbers[2])) <= 2
 
 
-# --- navigation bar as a card (RF-40, U-21, decision 45) -----------------
+# --- the filters panel title (RF-40, U-21, decision 45) ------------------
 
 
-def test_nav_bar_shares_the_cards_background_and_border_variables():
-    nav_rule = _css_rule_body(r'nav\[aria-label="Views"\]')
-    assert "var(--surface)" in nav_rule
-    assert re.search(r"border\s*:\s*1px\s+solid\s+var\(--border\)", nav_rule)
-
-
-def test_nav_active_entry_declares_its_own_size_weight_and_spacing():
-    """Decision 45: the active entry's size, weight and spacing are
+def test_panel_title_declares_its_own_size_weight_and_spacing():
+    """Decision 45: the panel title's size, weight and spacing are
     declared on its own rule, not inherited from the surrounding text."""
-    active_rule = _css_rule_body(r'nav\[aria-label="Views"\]\s+a\[aria-current="page"\]')
+    active_rule = _css_rule_body(r"\.panel-title")
     assert "font-size" in active_rule
     assert "font-weight" in active_rule
     assert "letter-spacing" in active_rule
@@ -196,15 +190,6 @@ def test_render_cards_paints_x_sessions_without_a_timestamp():
     assert '" sessions"' in body
     assert "sessions_at" not in body
     assert "UTC" not in body
-
-
-def test_refresh_button_click_is_wired_to_fetch_dashboard():
-    text = _js_text()
-    var_name = _element_variable(text, "refresh-button")
-    assert re.search(
-        rf"{re.escape(var_name)}\.addEventListener\(\s*[\"']click[\"']\s*,\s*fetchDashboard\s*\)",
-        text,
-    ), f"{var_name}.addEventListener('click', fetchDashboard) not found"
 
 
 def test_range_start_and_end_date_changes_are_wired_to_fetch_dashboard():

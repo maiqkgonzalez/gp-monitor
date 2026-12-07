@@ -430,7 +430,7 @@ def test_testkey_never_appears_in_html_json_or_the_history(tmp_path, monkeypatch
 # --- RF-24, RF-25, RF-27, RF-35, RF-40) ------------------------------------
 
 
-def test_index_serves_html_with_navigation_and_the_active_marker(tmp_path, monkeypatch):
+def test_index_serves_html_without_a_navigation_bar(tmp_path, monkeypatch):
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)
 
@@ -438,9 +438,7 @@ def test_index_serves_html_with_navigation_and_the_active_marker(tmp_path, monke
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert '<nav aria-label="Views">' in response.text
-    assert 'aria-current="page"' in response.text
-    assert "Dashboard" in response.text
+    assert "<nav" not in response.text
 
 
 def test_index_content_is_rendered_inside_the_base_layout(tmp_path, monkeypatch):
@@ -449,7 +447,7 @@ def test_index_content_is_rendered_inside_the_base_layout(tmp_path, monkeypatch)
 
     text = client.get("/").text
 
-    assert text.index("<nav") < text.index('id="cards"')
+    assert text.index('id="app-brand"') < text.index('id="cards"')
 
 
 def test_index_has_a_firewall_filter_selected_by_default_and_a_range_selector(
@@ -468,13 +466,12 @@ def test_index_has_a_firewall_filter_selected_by_default_and_a_range_selector(
         assert f'value="{value}"' in text
 
 
-def test_index_has_a_refresh_button_and_a_chart_container(tmp_path, monkeypatch):
+def test_index_has_a_chart_container_and_a_status_line(tmp_path, monkeypatch):
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)
 
     text = client.get("/").text
 
-    assert 'id="refresh-button"' in text
     assert 'id="chart"' in text
     assert 'id="status-line"' in text
 
@@ -498,9 +495,20 @@ def test_filters_toggle_button_has_an_accessible_name_and_aria_expanded(
     assert 'aria-controls="filters-panel"' in button_tag
 
 
-def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
-    tmp_path, monkeypatch
-):
+def test_app_brand_is_the_toggle_buttons_adjacent_sibling(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    assert '<span id="app-brand">GP-Monitor</span>' in text
+
+    button_end = text.index("</button>") + len("</button>")
+    brand_start = text.index('<span id="app-brand">')
+    assert text[button_end:brand_start].strip() == ""
+
+
+def test_the_filter_controls_live_inside_the_panel(tmp_path, monkeypatch):
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(names=("fw-a", "fw-b")), monkeypatch)
 
@@ -516,13 +524,9 @@ def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
     assert 'id="range-select"' in panel_html
     assert 'id="range-start"' in panel_html
     assert 'id="range-end"' in panel_html
-    assert 'id="refresh-button"' not in panel_html
-
-    outside_panel = text[: panel_match.start()] + text[panel_match.end() :]
-    assert 'id="refresh-button"' in outside_panel  # RF-27, decision 51
 
 
-def test_filters_panel_has_a_title_matching_the_active_nav_link_style(
+def test_filters_panel_has_its_title_as_a_heading(
     tmp_path, monkeypatch
 ):
     _seed(tmp_path, monkeypatch, [])
@@ -643,17 +647,22 @@ def test_the_range_controls_live_inside_the_range_fields_block(
     assert 'id="range-end"' in fields_html
 
 
-def test_status_line_lives_inside_the_navigation_bar(tmp_path, monkeypatch):
-    """RF-40, U-21: the status text moved into the nav bar's card, in its
-    own place at the end, instead of a standalone line in the body."""
+def test_status_line_lives_at_the_end_of_the_filters_panel(tmp_path, monkeypatch):
+    """The status text lives at the end of the filters panel, pinned to
+    its bottom-right corner."""
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)
 
     text = client.get("/").text
 
-    nav_start = text.index("<nav")
-    nav_end = text.index("</nav>")
-    assert 'id="status-line"' in text[nav_start:nav_end]
+    panel_start = text.index('id="filters-panel"')
+    panel_end = text.index("</aside>")
+    panel_html = text[panel_start:panel_end]
+    assert 'id="status-line"' in panel_html
+
+    last_fieldset_end = panel_html.rindex("</fieldset>")
+    status_line_index = panel_html.index('id="status-line"')
+    assert status_line_index > last_fieldset_end
 
 
 def test_status_line_is_absent_from_the_json_with_an_empty_selection(
