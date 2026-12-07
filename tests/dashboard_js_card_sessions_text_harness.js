@@ -1,7 +1,7 @@
 // Minimal, dependency-free DOM used to run the real static/js/dashboard.js
 // under Node's vm module and check that each card's "sessions" div text
 // depends on card.state, not only on whether card.sessions is null
-// (RF-12, U-25).
+// (RF-12, U-25). "Current sessions: " starts with a capital letter.
 "use strict";
 
 const fs = require("fs");

@@ -190,7 +190,7 @@ def test_render_cards_paints_sessions_text_conditional_on_state():
     body = _extract_function_body(_js_text(), "renderCards")
     assert "card.sessions === null" in body
     assert '"No sessions recorded"' in body
-    assert '"current sessions: "' in body
+    assert '"Current sessions: "' in body
     assert '"last poll sessions: "' in body
     assert "sessions_at" not in body
     assert "UTC" not in body

@@ -1,7 +1,8 @@
 """RF-12, U-25: each card's sessions text depends on card.state, not
 just on whether card.sessions is known -- current sessions while
-connected, last poll sessions otherwise, and the unchanged "No sessions
-recorded" when there is no reading at all. Executed through Node's vm
+connected (capitalized: "Current sessions: "), last poll sessions
+otherwise, and the unchanged "No sessions recorded" when there is no
+reading at all. Executed through Node's vm
 module (no npm packages) because this is dashboard.js's own runtime
 behaviour, not something inferable from the server's static HTML."""
 
@@ -37,8 +38,8 @@ def _run_harness():
 def test_sessions_text_is_conditional_on_state():
     outcome = _run_harness()
 
-    assert outcome["fw-connected"] == "current sessions: 5"
-    assert outcome["fw-connected-zero"] == "current sessions: 0"
+    assert outcome["fw-connected"] == "Current sessions: 5"
+    assert outcome["fw-connected-zero"] == "Current sessions: 0"
     assert outcome["fw-disconnected"] == "last poll sessions: 12"
     assert outcome["fw-error"] == "last poll sessions: 3"
     assert outcome["fw-no-data"] == "No sessions recorded"

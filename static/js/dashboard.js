@@ -172,7 +172,7 @@
                 card.sessions === null
                     ? "No sessions recorded" // RF-12, U-25: no timestamp
                     : card.state === "connected"
-                    ? "current sessions: " + card.sessions
+                    ? "Current sessions: " + card.sessions
                     : "last poll sessions: " + card.sessions;
             el.appendChild(sessions);
 
