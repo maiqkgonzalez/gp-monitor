@@ -269,22 +269,35 @@ main {
     margin: 0 0 1rem 0;
 }
 
+.section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.section-card + .section-card {
+    margin-top: 1rem;
+}
+
 .section-title {
     font-size: 1rem;
     font-weight: 600;
     color: var(--text);
-    margin: 0 0 0.5rem 0;
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
 }
 
 #cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 1rem;
-    margin: 1rem 0;
+    margin: 0;
 }
 
 .card {
-    background: var(--surface);
+    background: var(--surface-raised);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 1rem;
@@ -338,9 +351,5 @@ main {
 }
 
 #chart {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
     min-height: 320px;
-    padding: 1rem;
 }

@@ -37,11 +37,11 @@ def test_utc_marker_survives_a_real_render_with_data():
     outcome = _run_harness()
 
     assert outcome["chartHasContentAfterRealData"] is True
-    assert outcome["markerTextAfterRealData"] == "Sessions over time (UTC)"
+    assert outcome["markerTextAfterRealData"] == "Historical (UTC)"
 
 
 def test_utc_marker_survives_an_empty_selection_and_the_no_data_shape():
     outcome = _run_harness()
 
-    assert outcome["markerTextWithEmptySelection"] == "Sessions over time (UTC)"
-    assert outcome["markerTextAfterNoData"] == "Sessions over time (UTC)"
+    assert outcome["markerTextWithEmptySelection"] == "Historical (UTC)"
+    assert outcome["markerTextAfterNoData"] == "Historical (UTC)"

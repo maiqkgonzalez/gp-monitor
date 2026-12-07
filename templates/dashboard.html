@@ -66,13 +66,15 @@
     <span id="status-line" class="panel-status" aria-live="polite">Loading…</span>
 </aside>
 
-<h2 id="cards-title" class="section-title">Firewall status</h2>
-<section id="cards" aria-label="Firewall cards">
-    <p class="loading">Loading…</p>
+<section class="section-card" aria-labelledby="cards-title">
+    <h2 id="cards-title" class="section-title">Summary</h2>
+    <div id="cards">
+        <p class="loading">Loading…</p>
+    </div>
 </section>
 
-<h2 class="section-title">Sessions over time (UTC)</h2>
-<section aria-label="Sessions over time">
+<section class="section-card" aria-labelledby="chart-title">
+    <h2 id="chart-title" class="section-title">Historical (UTC)</h2>
     <div id="chart" data-loading-text="Loading…">Loading…</div>
 </section>
 

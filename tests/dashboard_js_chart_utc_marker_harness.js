@@ -141,7 +141,7 @@ function buildDocument() {
     // The fix under test: this marker is a sibling of #chart, never a
     // child of it, so nothing renderChart() does can ever remove it.
     const utcMarker = new El("h2");
-    utcMarker.textContent = "Sessions over time (UTC)";
+    utcMarker.textContent = "Historical (UTC)";
     html.appendChild(utcMarker);
 
     const chart = new El("div");

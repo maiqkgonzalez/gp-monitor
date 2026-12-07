@@ -1,5 +1,5 @@
 """RF-9, RF-26, validation finding (minor 6b): the cards-title heading
-("Firewall status") must hide along with the cards grid when the
+("Summary") must hide along with the cards grid when the
 selection is emptied, and reappear once it isn't -- a transition that
 only exists in dashboard.js's own runtime behaviour, so it is executed
 here (Node's vm module, no npm packages) rather than inferred from the

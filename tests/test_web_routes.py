@@ -754,9 +754,27 @@ def test_cards_title_is_served_before_the_grid(tmp_path, monkeypatch):
 
     text = client.get("/").text
 
-    title_match = re.search(r'<h2[^>]*id="cards-title"[^>]*>Firewall status</h2>', text)
-    assert title_match, 'no <h2 id="cards-title">Firewall status</h2> found'
+    title_match = re.search(r'<h2[^>]*id="cards-title"[^>]*>Summary</h2>', text)
+    assert title_match, 'no <h2 id="cards-title">Summary</h2> found'
     assert title_match.start() < text.index('id="cards"')
+
+
+def test_cards_and_chart_live_in_their_own_section_card(tmp_path, monkeypatch):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    sections = re.findall(
+        r'<section class="section-card"[^>]*>(.*?)</section>', text, re.DOTALL
+    )
+    assert len(sections) == 2, "expected exactly two .section-card sections"
+
+    cards_section, chart_section = sections
+    assert 'id="cards-title"' in cards_section
+    assert 'id="cards"' in cards_section
+    assert 'id="chart-title"' in chart_section
+    assert 'id="chart"' in chart_section
 
 
 def test_no_card_field_contains_a_timestamp_string(tmp_path, monkeypatch):
@@ -819,8 +837,8 @@ def test_index_shows_utc_markers_next_to_date_controls_and_the_chart_title(
     assert "Start (UTC)" in text
     assert "End (UTC)" in text
 
-    title_match = re.search(r"<h2[^>]*>Sessions over time \(UTC\)</h2>", text)
-    assert title_match, 'no "Sessions over time (UTC)" heading found'
+    title_match = re.search(r"<h2[^>]*>Historical \(UTC\)</h2>", text)
+    assert title_match, 'no "Historical (UTC)" heading found'
     assert title_match.end() < text.index('id="chart"')
 
 
