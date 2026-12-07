@@ -170,8 +170,10 @@
             sessions.className = "sessions";
             sessions.textContent =
                 card.sessions === null
-                    ? "No sessions recorded"
-                    : card.sessions + " sessions"; // RF-12, U-25: no timestamp
+                    ? "No sessions recorded" // RF-12, U-25: no timestamp
+                    : card.state === "connected"
+                    ? "current sessions: " + card.sessions
+                    : "last poll sessions: " + card.sessions;
             el.appendChild(sessions);
 
             var maxSessions = document.createElement("div");

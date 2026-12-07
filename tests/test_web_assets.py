@@ -183,11 +183,15 @@ def test_render_function_updates_cards_and_the_status_line():
     assert "renderStatusLine(" in body
 
 
-def test_render_cards_paints_x_sessions_without_a_timestamp():
-    """RF-12, U-25: the card shows 'X sessions' and nothing else next to
-    it -- no sessions_at and no leftover reference to one."""
+def test_render_cards_paints_sessions_text_conditional_on_state():
+    """RF-12, U-25: the card's sessions text depends on card.state, not
+    just on whether card.sessions is known -- no sessions_at and no
+    leftover reference to one."""
     body = _extract_function_body(_js_text(), "renderCards")
-    assert '" sessions"' in body
+    assert "card.sessions === null" in body
+    assert '"No sessions recorded"' in body
+    assert '"current sessions: "' in body
+    assert '"last poll sessions: "' in body
     assert "sessions_at" not in body
     assert "UTC" not in body
 
