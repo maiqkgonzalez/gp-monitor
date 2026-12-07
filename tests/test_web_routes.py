@@ -565,13 +565,19 @@ def test_firewall_list_toggle_has_aria_expanded_and_is_served_expanded(
     button_match = re.search(r'<button[^>]*id="firewall-list-toggle"[^>]*>', text)
     assert button_match, 'no button with id="firewall-list-toggle" found'
     assert 'aria-expanded="true"' in button_match.group(0)
+    assert 'aria-controls="firewall-list"' in button_match.group(0)
+
+    button_start = button_match.end()
+    button_end = text.index("</button>", button_start)
+    assert "Firewalls" in text[button_start:button_end]
+    assert "<legend>Firewalls</legend>" not in text
 
     list_match = re.search(r'<div[^>]*id="firewall-list"[^>]*>', text)
     assert list_match, 'no div with id="firewall-list" found'
     assert "collapsed" not in list_match.group(0)
 
 
-def test_select_all_is_the_first_checkbox_and_is_checked_by_default(
+def test_select_all_is_the_last_checkbox_and_is_checked_by_default(
     tmp_path, monkeypatch
 ):
     _seed(tmp_path, monkeypatch, [])
@@ -589,12 +595,52 @@ def test_select_all_is_the_first_checkbox_and_is_checked_by_default(
     first_firewall_index = list_html.find('name="firewall"')
     assert select_all_index != -1
     assert first_firewall_index != -1
-    assert select_all_index < first_firewall_index  # Select all comes first
+    assert select_all_index > first_firewall_index  # Select all comes last
 
     select_all_tag = re.search(
         r'<input[^>]*id="select-all-firewalls"[^>]*>', list_html
     ).group(0)
     assert "checked" in select_all_tag  # every firewall is checked by default
+
+
+# --- the expandable range section (RF-25, RF-42) --------------------------
+
+
+def test_range_toggle_has_aria_expanded_and_is_served_expanded(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    button_match = re.search(r'<button[^>]*id="range-toggle"[^>]*>', text)
+    assert button_match, 'no button with id="range-toggle" found'
+    assert 'aria-expanded="true"' in button_match.group(0)
+    assert 'aria-controls="range-fields"' in button_match.group(0)
+
+    fields_match = re.search(r'<div[^>]*id="range-fields"[^>]*>', text)
+    assert fields_match, 'no div with id="range-fields" found'
+    assert "collapsed" not in fields_match.group(0)
+
+
+def test_the_range_controls_live_inside_the_range_fields_block(
+    tmp_path, monkeypatch
+):
+    _seed(tmp_path, monkeypatch, [])
+    client = _client(_web_config(), monkeypatch)
+
+    text = client.get("/").text
+
+    fields_match = re.search(
+        r'<div[^>]*id="range-fields"[^>]*>(.*?)</div>', text, re.DOTALL
+    )
+    assert fields_match, 'no div with id="range-fields" found'
+    fields_html = fields_match.group(1)
+
+    assert 'id="range-select"' in fields_html
+    assert 'id="range-start"' in fields_html
+    assert 'id="range-end"' in fields_html
 
 
 def test_status_line_lives_inside_the_navigation_bar(tmp_path, monkeypatch):

@@ -118,7 +118,11 @@ main {
 
 /* RF-41, RF-42, decision 15: show/hide with a class, no stored state --
    a reload always shows the panel (and the firewall list below) again.
-   Shared by both disclosures. */
+   Shared by every disclosure. Disclosure bodies are styled by class
+   (.disclosure-body below) precisely to avoid the specificity trap an
+   earlier, per-id rule used to fall into: an ID selector would have
+   outranked this one. The only override still needed is .filters.collapsed,
+   the large drawer below, which must stay rendered to animate. */
 .collapsed {
     display: none;
 }
@@ -137,7 +141,8 @@ main {
 @media (prefers-reduced-motion: reduce) {
     body,
     .filters,
-    .filters.collapsed {
+    .filters.collapsed,
+    .disclosure-arrow {
         transition: none;
     }
 }
@@ -149,27 +154,59 @@ main {
 
 .filters fieldset {
     border: none;
-    padding: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 0 1rem;
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
 }
 
-#firewall-list-toggle {
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-size: 0.85rem;
-    padding: 0.15rem 0.5rem;
-    margin-bottom: 0.4rem;
+.filters fieldset:last-of-type {
+    border-bottom: none;
+    padding-bottom: 0;
 }
 
-#firewall-list {
+.disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.5rem;
+    background: none;
+    border: none;
+    padding: 0.15rem 0;
+    margin: 0 0 0.4rem;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.disclosure:hover {
+    color: var(--accent);
+}
+
+.disclosure-arrow {
+    display: inline-block;
+    color: var(--text-muted);
+    transition: transform 120ms ease;
+}
+
+.disclosure[aria-expanded="false"] .disclosure-arrow {
+    transform: rotate(-90deg);
+}
+
+.disclosure-body {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+}
+
+.disclosure-body.collapsed {
+    display: none;
 }
 
 .filters label {
@@ -180,7 +217,7 @@ main {
     color: var(--text-muted);
 }
 
-.filters fieldset label {
+#firewall-list label {
     flex-direction: row;
     align-items: center;
     gap: 0.4rem;

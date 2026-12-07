@@ -17,6 +17,8 @@
     var firewallListToggle = document.getElementById("firewall-list-toggle");
     var firewallList = document.getElementById("firewall-list");
     var selectAllBox = document.getElementById("select-all-firewalls");
+    var rangeToggle = document.getElementById("range-toggle");
+    var rangeFields = document.getElementById("range-fields");
 
     var chartInstance = null;
     var abortController = null;
@@ -320,6 +322,9 @@
     filtersToggleButton.addEventListener("click", toggleFiltersPanel);
     firewallListToggle.addEventListener("click", function () {
         toggle(firewallListToggle, firewallList);
+    });
+    rangeToggle.addEventListener("click", function () {
+        toggle(rangeToggle, rangeFields);
     });
     selectAllBox.addEventListener("change", onSelectAllChange);
     document.addEventListener("keydown", function (event) {

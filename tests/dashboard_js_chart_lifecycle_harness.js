@@ -180,10 +180,18 @@ function buildDocument() {
     fwB.checked = true;
     firewallList.appendChild(fwB);
 
+    const rangeToggle = new El("button");
+    rangeToggle.id = "range-toggle";
+    filters.appendChild(rangeToggle);
+
+    const rangeFields = new El("div");
+    rangeFields.id = "range-fields";
+    filters.appendChild(rangeFields);
+
     const rangeSelect = new El("select");
     rangeSelect.id = "range-select";
     rangeSelect.value = "24h";
-    filters.appendChild(rangeSelect);
+    rangeFields.appendChild(rangeSelect);
 
     const rangeStart = new El("input");
     rangeStart.id = "range-start";

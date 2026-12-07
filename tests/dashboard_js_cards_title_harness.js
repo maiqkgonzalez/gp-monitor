@@ -113,6 +113,8 @@ function buildDocument() {
         "firewall-list-toggle",
         "firewall-list",
         "select-all-firewalls",
+        "range-toggle",
+        "range-fields",
         "range-select",
         "range-start",
         "range-end",
