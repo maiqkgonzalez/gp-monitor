@@ -148,6 +148,7 @@ function buildDocument() {
             collect(root, selector, out);
             return out;
         },
+        addEventListener: () => {},
         _elements: { fwA, cardsTitle },
     };
 }
@@ -180,6 +181,9 @@ async function main() {
         URLSearchParams,
         setInterval,
         clearInterval,
+        setTimeout,
+        clearTimeout,
+        window: { addEventListener: () => {} },
         console,
     };
     vm.createContext(context);

@@ -154,6 +154,7 @@ function buildDocument() {
             collect(root, selector, out);
             return out;
         },
+        addEventListener: () => {},
         _elements: { fwA, utcMarker, chart },
     };
 }
@@ -219,6 +220,9 @@ async function main() {
         URLSearchParams,
         setInterval,
         clearInterval,
+        setTimeout,
+        clearTimeout,
+        window: { addEventListener: () => {} },
         console,
     };
     vm.createContext(context);

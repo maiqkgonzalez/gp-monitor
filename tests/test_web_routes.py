@@ -494,7 +494,8 @@ def test_filters_toggle_button_has_an_accessible_name_and_aria_expanded(
     assert button_match, "no button with id=\"filters-toggle\" found"
     button_tag = button_match.group(0)
     assert re.search(r'aria-label="[^"]+"', button_tag)
-    assert 'aria-expanded="true"' in button_tag  # served open (decision 46)
+    assert 'aria-expanded="false"' in button_tag  # served collapsed
+    assert 'aria-controls="filters-panel"' in button_tag
 
 
 def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
@@ -521,7 +522,7 @@ def test_the_three_filter_controls_live_inside_the_panel_and_refresh_does_not(
     assert 'id="refresh-button"' in outside_panel  # RF-27, decision 51
 
 
-def test_filters_panel_is_served_expanded_not_collapsed(tmp_path, monkeypatch):
+def test_filters_panel_is_served_collapsed_not_expanded(tmp_path, monkeypatch):
     _seed(tmp_path, monkeypatch, [])
     client = _client(_web_config(), monkeypatch)
 
@@ -529,7 +530,7 @@ def test_filters_panel_is_served_expanded_not_collapsed(tmp_path, monkeypatch):
 
     panel_match = re.search(r'<aside[^>]*id="filters-panel"[^>]*>', text)
     assert panel_match, 'no <aside id="filters-panel"> found'
-    assert "collapsed" not in panel_match.group(0)
+    assert "collapsed" in panel_match.group(0)
 
 
 # --- the expandable firewall list and Select all (RF-25, RF-42) ---------

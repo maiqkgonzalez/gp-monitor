@@ -123,6 +123,20 @@
         }
     }
 
+    function resizeChart() {
+        if (chartInstance) {
+            chartInstance.resize();
+        }
+    }
+
+    function toggleFiltersPanel() {
+        toggle(filtersToggleButton, filtersPanel);
+        var open = filtersToggleButton.getAttribute("aria-expanded") === "true";
+        document.body.classList.toggle("filters-open", open);
+        resizeChart();
+        setTimeout(resizeChart, 220);
+    }
+
     function renderCards(cards) {
         cardsTitleEl.hidden = false;
         cardsEl.innerHTML = "";
@@ -303,13 +317,25 @@
         box.addEventListener("change", fetchDashboard);
     });
     refreshButton.addEventListener("click", fetchDashboard);
-    filtersToggleButton.addEventListener("click", function () {
-        toggle(filtersToggleButton, filtersPanel);
-    });
+    filtersToggleButton.addEventListener("click", toggleFiltersPanel);
     firewallListToggle.addEventListener("click", function () {
         toggle(firewallListToggle, firewallList);
     });
     selectAllBox.addEventListener("change", onSelectAllChange);
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !filtersPanel.classList.contains("collapsed")) {
+            toggleFiltersPanel();
+            filtersToggleButton.focus();
+        }
+    });
+
+    var resizeDebounce = null;
+    window.addEventListener("resize", function () {
+        if (resizeDebounce !== null) {
+            clearTimeout(resizeDebounce);
+        }
+        resizeDebounce = setTimeout(resizeChart, 120);
+    });
 
     fetchDashboard();
 })();
