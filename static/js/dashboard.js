@@ -179,7 +179,7 @@
             var maxSessions = document.createElement("div");
             maxSessions.className = "max-sessions";
             maxSessions.textContent =
-                card.max_sessions === null ? "" : "Max: " + card.max_sessions;
+                card.max_sessions === null ? "" : "Historical Max: " + card.max_sessions;
             el.appendChild(maxSessions);
 
             cardsEl.appendChild(el);
