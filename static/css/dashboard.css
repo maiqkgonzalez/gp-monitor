@@ -128,11 +128,11 @@ main::-webkit-scrollbar-thumb {
     border: none;
     border-right: 1px solid var(--border);
     border-radius: 0;
-    padding: calc(1rem + var(--toggle-size) + 0.75rem) 1rem 1rem;
+    padding: 1rem;
     position: fixed;
-    top: 0;
+    top: var(--header-height);
     left: 0;
-    height: 100dvh;
+    height: calc(100dvh - var(--header-height));
     z-index: 1;
     width: var(--panel-width);
     overflow-y: auto;
